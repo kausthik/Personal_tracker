@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { RegisterStudiedTopic } from "./study/add-topic-dialog";
-import { ArrowLeft, BookOpen, Compass, Flame } from "lucide-react";
-import { plannerRoute } from "@/lib/routes";
+import { ArrowLeft, BookOpen, Compass, Flame, NotebookPen } from "lucide-react";
+import { diaryRoute, plannerRoute } from "@/lib/routes";
 import type { ActivityHistoryResponse, Streak } from "@/src/actions/activity.action";
 import { DAILY_REVISION_GOAL } from "@/src/lib/revision.utils";
 import ProgressRing from "../progress-ring";
@@ -72,6 +72,13 @@ export default function DashboardHeader({ name, activity }: DashboardHeaderProps
             >
               <Compass className="size-4 text-emerald-500" />
               Study planners
+            </Link>
+            <Link
+              href={diaryRoute}
+              className="inline-flex h-9 items-center gap-2 rounded-md border border-border/80 px-4 text-sm font-medium transition-colors hover:bg-muted"
+            >
+              <NotebookPen className="size-4 text-orange-500" />
+              Diary
             </Link>
           </div>
         </div>
