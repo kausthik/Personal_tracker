@@ -22,6 +22,7 @@ test("each area and each action is capped", () => {
   assert.equal(scoreDay({ topics: 30 }).score, 45);
   assert.equal(scoreDay({ runKm: 12 }).score, 20);
   assert.equal(scoreDay({ pages: 10 }).score, 10);
+  assert.equal(scoreDay({ jobApplications: 10 }).score, 6);
 });
 
 test("minus points come off the total, which stops at 0", () => {
