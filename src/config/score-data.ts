@@ -28,7 +28,6 @@ export const ACTIONS: ScoreAction[] = [
   { id: "leetcodeMedium", group: "Study", name: "LeetCode medium", points: 2.5, max: 18, auto: true },
   { id: "leetcodeHard", group: "Study", name: "LeetCode hard", points: 7, max: 7, auto: true },
   { id: "projectHours", group: "Study", name: "Project work (hours)", points: 5, max: 9 },
-  { id: "jobApplications", group: "Study", name: "Job applications", points: 1.5, max: 30 },
 
   { id: "runKm", group: "Body", name: "Running (km)", points: 4, max: 5 },
   { id: "workout", group: "Body", name: "Gym or home workout", points: 10, max: 1 },
@@ -39,6 +38,7 @@ export const ACTIONS: ScoreAction[] = [
   { id: "publicSpeaking", group: "Confidence", name: "Spoke in public, class or a meeting", points: 10, max: 1 },
   { id: "recording", group: "Confidence", name: "Recorded myself speaking for 5 min", points: 5, max: 1 },
   { id: "fear", group: "Confidence", name: "Did one thing I was afraid of", points: 5, max: 1 },
+  { id: "jobApplications", group: "Confidence", name: "Job applications", points: 1.5, max: 30 },
 
   { id: "behindTop", group: "Minus", name: "Behind the top LeetCode weekly average", points: -5, max: 1, auto: true },
   { id: "scrolling", group: "Minus", name: "Instagram, reels or Shorts (30 min blocks)", points: -5, max: 20 },
