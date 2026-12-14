@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { homeRoute, scoreRoute } from "@/lib/routes";
-import { saveScoreAction, setLeetcodeUsernameAction } from "@/src/actions/score.action";
+import { saveScoreAction } from "@/src/actions/score.action";
 import ProgressRing from "@/src/components/study-tracker/progress-ring";
 import {
   ACTIONS,
@@ -36,8 +36,6 @@ interface ScoreViewProps {
   open: boolean; // closed days are read-only
   auto: Counts;
   standIn: number | null; // the average that counts if this day is excused
-  leetcodeUsername?: string;
-  leetcodeUsers: string[];
   saved?: ScoredDay;
 }
 
@@ -66,8 +64,6 @@ export default function ScoreView({
   open,
   auto,
   standIn,
-  leetcodeUsername,
-  leetcodeUsers,
   saved,
 }: ScoreViewProps) {
   const [manual, setManual] = useState<Counts>(() =>
@@ -100,17 +96,6 @@ export default function ScoreView({
         toast.success("Day saved");
       } catch {
         toast.error("Could not save this day. Please try again.");
-      }
-    });
-  }
-
-  function handleLeetcodeUser(username: string) {
-    startTransition(async () => {
-      try {
-        await setLeetcodeUsernameAction(username);
-        toast.success("LeetCode profile linked");
-      } catch {
-        toast.error("Could not link your LeetCode profile. Please try again.");
       }
     });
   }
@@ -184,23 +169,6 @@ export default function ScoreView({
               <span className="tabular-nums text-red-600 dark:text-red-400">{minus}</span>
             </p>
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span id="leetcode-label">Your LeetCode name</span>
-          <Select value={leetcodeUsername ?? ""} onValueChange={handleLeetcodeUser} disabled={isPending}>
-            <SelectTrigger aria-labelledby="leetcode-label">
-              <SelectValue placeholder="Choose your name" />
-            </SelectTrigger>
-            <SelectContent>
-              {leetcodeUsers.map((name) => (
-                <SelectItem key={name} value={name}>{name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {!leetcodeUsername && (
-            <span className="text-xs text-muted-foreground">Needed to count your LeetCode problems.</span>
-          )}
         </div>
 
         <fieldset disabled={!open || isPending} className="grid gap-6 disabled:opacity-60 md:grid-cols-2">

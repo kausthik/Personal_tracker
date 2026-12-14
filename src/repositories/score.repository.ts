@@ -3,7 +3,6 @@ import { Model, Types } from "mongoose";
 import { Revision } from "@/src/models/revision.model";
 import { ScoreDay } from "@/src/models/score-day.model";
 import { Study } from "@/src/models/study.model";
-import User, { IUser } from "@/src/models/user";
 import { SaveScoreInput } from "@/src/zod/score.schema";
 
 // How many documents fall on each IST day, from the given day onwards
@@ -37,15 +36,6 @@ class ScoreRepository {
 
   async countTopics(userId: string, from: string) {
     return countByDay(Study, "studiedAt", from, { userId: new Types.ObjectId(userId) });
-  }
-
-  async findLeetcodeUsername(userId: string) {
-    const user = await User.findById(userId, { leetcodeUsername: 1 }).lean<Pick<IUser, "leetcodeUsername">>();
-    return user?.leetcodeUsername;
-  }
-
-  async setLeetcodeUsername(userId: string, leetcodeUsername: string) {
-    return User.updateOne({ _id: userId }, { leetcodeUsername });
   }
 
   async upsert(userId: string, { date, counts, excuse }: SaveScoreInput) {

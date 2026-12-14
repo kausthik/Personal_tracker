@@ -5,6 +5,9 @@ import { getSnapshotsSince } from "@/src/lib/getleaderboard";
 import { isBehindTop, istDateKey, shiftDateKey, solvedOn } from "@/src/lib/weekly-rate";
 import { SaveScoreInput } from "@/src/zod/score.schema";
 
+// shortcut: every account is scored on this LeetCode profile, store one per user if others use the score page
+const LEETCODE_USERNAME = "kk_gangwar"; // must be in LEADERBOARD_USERS
+
 // A day stays open until the end of the next day
 export function isOpen(date: string, today = istDateKey()) {
   return date >= TRIAL_START && (date === today || date === shiftDateKey(today, -1));
@@ -12,16 +15,15 @@ export function isOpen(date: string, today = istDateKey()) {
 
 class ScoreService {
   async getScore(userId: string, date = istDateKey()) {
-    const [saved, revisions, topics, leetcodeUsername] = await Promise.all([
+    const [saved, revisions, topics, snapshots] = await Promise.all([
       scoreRepository.findDays(userId, TRIAL_START),
       scoreRepository.countRevisions(userId, TRIAL_START),
       scoreRepository.countTopics(userId, TRIAL_START),
-      scoreRepository.findLeetcodeUsername(userId),
+      // A week before the start, so the first days have a weekly average too
+      getSnapshotsSince(shiftDateKey(TRIAL_START, -7)),
     ]);
 
-    // A week before the start, so the first days have a weekly average too
-    const snapshots = leetcodeUsername ? await getSnapshotsSince(shiftDateKey(TRIAL_START, -7)) : [];
-    const mine = snapshots.filter((s) => s.username === leetcodeUsername);
+    const mine = snapshots.filter((s) => s.username === LEETCODE_USERNAME);
 
     const autoCounts = (day: string): Counts => {
       const solved = solvedOn(mine, day);
@@ -31,7 +33,7 @@ class ScoreService {
         leetcodeEasy: solved.easy,
         leetcodeMedium: solved.medium,
         leetcodeHard: solved.hard,
-        behindTop: leetcodeUsername && isBehindTop(snapshots, leetcodeUsername, day) ? 1 : 0,
+        behindTop: isBehindTop(snapshots, LEETCODE_USERNAME, day) ? 1 : 0,
       };
     };
 
@@ -43,11 +45,7 @@ class ScoreService {
       }))
     );
 
-    return { days, auto: autoCounts(date), standIn: standInScore(days, date), leetcodeUsername };
-  }
-
-  setLeetcodeUsername(userId: string, username: string) {
-    return scoreRepository.setLeetcodeUsername(userId, username);
+    return { days, auto: autoCounts(date), standIn: standInScore(days, date) };
   }
 
   async saveDay(data: SaveScoreInput, userId: string) {
