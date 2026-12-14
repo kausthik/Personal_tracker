@@ -2,10 +2,20 @@
 
 import type { ActivityHistoryResponse, DayActivity } from "@/src/actions/activity.action";
 import { DAILY_REVISION_GOAL } from "@/src/lib/revision.utils";
-import { BookOpen, CheckCircle2, Flame, Trophy } from "lucide-react";
-import { useState } from "react";
+import { BookOpen, CheckCircle2, Flame, Pause, Play, Target, Trophy } from "lucide-react";
+import { useEffect, useState } from "react";
 
-type Mode = "revisions" | "studies";
+const MODES = ["revisions", "studies", "score"] as const;
+type Mode = (typeof MODES)[number];
+
+const SLIDE_MS = 5000;
+const GOOD_SCORE = 60;
+
+const MODE_INFO = {
+  revisions: { label: "Revisions", icon: <Flame className="size-3.5 text-orange-500" /> },
+  studies: { label: "Studies", icon: <BookOpen className="size-3.5 text-emerald-500" /> },
+  score: { label: "Daily score", icon: <Target className="size-3.5 text-emerald-500" /> },
+};
 
 interface StreakSectionProps {
   activity: ActivityHistoryResponse;
@@ -39,6 +49,19 @@ function studyCell(day: DayActivity) {
   return EMPTY_CELL;
 }
 
+// Daily score: green shades by points, darkest at GOOD_SCORE
+function scoreCell({ score }: DayActivity) {
+  if (score === undefined || score === null) return EMPTY_CELL;
+  if (score >= GOOD_SCORE) return "bg-emerald-500";
+  if (score >= GOOD_SCORE / 2) return "bg-emerald-500/70";
+  return "bg-emerald-500/40";
+}
+
+function scoreText({ score }: DayActivity) {
+  if (score === undefined) return "no daily score";
+  return score === null ? "excused day" : `${score} points`;
+}
+
 // Pads the history into Sunday-first week columns
 function toWeeks(days: DayActivity[]) {
   const cells: (DayActivity | null)[] = [
@@ -67,16 +90,53 @@ export default function StreakSection({ activity }: StreakSectionProps) {
   const [mode, setMode] = useState<Mode>("revisions");
   const [selected, setSelected] = useState<DayActivity | null>(null);
 
+  const [playing, setPlaying] = useState(true);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const sliding = playing && !hovered && !focused;
+
+  // Restarts on every mode change, so a tab picked by hand also gets its full time
+  useEffect(() => {
+    if (!sliding || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setTimeout(() => {
+      setMode(MODES[(MODES.indexOf(mode) + 1) % MODES.length]);
+      setSelected(null);
+    }, SLIDE_MS);
+    return () => clearTimeout(timer);
+  }, [sliding, mode]);
+
   const weeks = toWeeks(activity.days);
   const isRevisions = mode === "revisions";
-  const streak = isRevisions ? activity.revisionStreak : activity.studyStreak;
-  const cellColor = isRevisions ? revisionCell : studyCell;
-  const activeDays = activity.days.filter((d) =>
-    isRevisions ? d.revisions > 0 : d.studies > 0
-  ).length;
+  const { streak, cellColor, daysLabel, daysCount } = {
+    revisions: {
+      streak: activity.revisionStreak,
+      cellColor: revisionCell,
+      daysLabel: "Goal days",
+      daysCount: activity.perfectDaysCount,
+    },
+    studies: {
+      streak: activity.studyStreak,
+      cellColor: studyCell,
+      daysLabel: "Active days",
+      daysCount: activity.days.filter((d) => d.studies > 0).length,
+    },
+    score: {
+      streak: activity.scoreStreak,
+      cellColor: scoreCell,
+      daysLabel: `Days ${GOOD_SCORE}+`,
+      daysCount: activity.days.filter((d) => (d.score ?? 0) >= GOOD_SCORE).length,
+    },
+  }[mode];
 
   return (
-    <section className="rounded-2xl border border-border/70 bg-card p-5 shadow-xs sm:p-6">
+    <section
+      className="rounded-2xl border border-border/70 bg-card p-5 shadow-xs sm:p-6"
+      // Mouse only: a tap fires enter without a matching leave
+      onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      onFocus={(e) => setFocused(e.target.matches(":focus-visible"))}
+      onBlur={() => setFocused(false)}
+    >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-base font-semibold">Consistency</h2>
@@ -85,30 +145,36 @@ export default function StreakSection({ activity }: StreakSectionProps) {
           </p>
         </div>
 
-        <div className="inline-flex rounded-lg border border-border/70 bg-muted/40 p-0.5 text-xs font-medium">
-          {(["revisions", "studies"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => {
-                setMode(m);
-                setSelected(null);
-              }}
-              aria-pressed={mode === m}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 capitalize transition-colors ${
-                mode === m
-                  ? "bg-card text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {m === "revisions" ? (
-                <Flame className="size-3.5 text-orange-500" />
-              ) : (
-                <BookOpen className="size-3.5 text-emerald-500" />
-              )}
-              {m}
-            </button>
-          ))}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setPlaying((p) => !p)}
+            aria-label={playing ? "Pause slideshow" : "Play slideshow"}
+            className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
+          </button>
+          <div className="inline-flex rounded-lg border border-border/70 bg-muted/40 p-0.5 text-xs font-medium">
+            {MODES.map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => {
+                  setMode(m);
+                  setSelected(null);
+                }}
+                aria-pressed={mode === m}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 whitespace-nowrap transition-colors ${
+                  mode === m
+                    ? "bg-card text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {MODE_INFO[m].icon}
+                {MODE_INFO[m].label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -134,7 +200,7 @@ export default function StreakSection({ activity }: StreakSectionProps) {
                     <button
                       key={day.date}
                       type="button"
-                      aria-label={`${formatDay(day.date)}: ${day.revisions} revisions, ${day.studies} studies`}
+                      aria-label={`${formatDay(day.date)}: ${day.revisions} revisions, ${day.studies} studies, ${scoreText(day)}`}
                       onMouseEnter={() => setSelected(day)}
                       onFocus={() => setSelected(day)}
                       onClick={() => setSelected(day)}
@@ -158,7 +224,9 @@ export default function StreakSection({ activity }: StreakSectionProps) {
                   {" · "}
                   {isRevisions
                     ? `${selected.revisions}/${DAILY_REVISION_GOAL} revisions`
-                    : `${selected.studies} topic${selected.studies === 1 ? "" : "s"} studied`}
+                    : mode === "studies"
+                      ? `${selected.studies} topic${selected.studies === 1 ? "" : "s"} studied`
+                      : scoreText(selected)}
                 </>
               ) : (
                 "Hover or tap a day for details"
@@ -186,11 +254,7 @@ export default function StreakSection({ activity }: StreakSectionProps) {
         <div className="grid grid-cols-3 gap-3 lg:w-48 lg:grid-cols-1">
           <Metric
             icon={
-              isRevisions ? (
-                <Flame className="size-4 fill-orange-500 text-orange-500" />
-              ) : (
-                <BookOpen className="size-4 text-emerald-500" />
-              )
+              MODE_INFO[mode].icon
             }
             label="Current streak"
             value={`${streak.current}d`}
@@ -202,8 +266,8 @@ export default function StreakSection({ activity }: StreakSectionProps) {
           />
           <Metric
             icon={<CheckCircle2 className="size-4 text-emerald-500" />}
-            label={isRevisions ? "Goal days" : "Active days"}
-            value={isRevisions ? activity.perfectDaysCount : activeDays}
+            label={daysLabel}
+            value={daysCount}
           />
         </div>
       </div>

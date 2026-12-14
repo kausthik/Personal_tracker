@@ -6,6 +6,7 @@ import { Revision } from "../models/revision.model";
 import { Study } from "../models/study.model";
 import { Types } from "mongoose";
 import { DAILY_REVISION_GOAL } from "../lib/revision.utils";
+import scoreService from "../services/score.service";
 
 export interface DayActivity {
   date: string; // YYYY-MM-DD
@@ -13,6 +14,7 @@ export interface DayActivity {
   revisions: number;
   studies: number;
   isPerfectDay: boolean; // met DAILY_REVISION_GOAL
+  score?: number | null; // daily score; missing = day not saved, null = excused with no average yet
 }
 
 export interface Streak {
@@ -24,6 +26,7 @@ export interface ActivityHistoryResponse {
   days: DayActivity[];
   revisionStreak: Streak;
   studyStreak: Streak;
+  scoreStreak: Streak;
   perfectDaysCount: number;
   todayRevisions: number;
   todayStudies: number;
@@ -50,7 +53,7 @@ export async function getStudyActivityHistoryAction(
   const userObjectId = new Types.ObjectId(userId);
 
   // Fetch completed revisions and logged studies in range
-  const [completedRevisions, studies] = await Promise.all([
+  const [completedRevisions, studies, { days: scoredDays }] = await Promise.all([
     Revision.find(
       {
         userId: userObjectId,
@@ -66,6 +69,7 @@ export async function getStudyActivityHistoryAction(
       },
       { studiedAt: 1, createdAt: 1 }
     ).lean(),
+    scoreService.getScore(userId),
   ]);
 
   // Map to YYYY-MM-DD
@@ -88,6 +92,8 @@ export async function getStudyActivityHistoryAction(
     }
   }
 
+  const scoreMap = new Map(scoredDays.map((d) => [d.date, d.score]));
+
   // Build sequential calendar days from startDate to now
   const days: DayActivity[] = [];
   const current = new Date(startDate);
@@ -104,6 +110,7 @@ export async function getStudyActivityHistoryAction(
       revisions,
       studies: studyCount,
       isPerfectDay: revisions >= DAILY_REVISION_GOAL,
+      score: scoreMap.get(key),
     });
 
     current.setDate(current.getDate() + 1);
@@ -115,6 +122,7 @@ export async function getStudyActivityHistoryAction(
     days,
     revisionStreak: computeStreak(days, (d) => d.revisions > 0),
     studyStreak: computeStreak(days, (d) => d.studies > 0),
+    scoreStreak: computeStreak(days, (d) => d.score !== undefined),
     perfectDaysCount,
     todayRevisions: revisionCountMap.get(todayKey) || 0,
     todayStudies: studyCountMap.get(todayKey) || 0,

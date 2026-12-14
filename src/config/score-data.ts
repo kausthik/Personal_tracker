@@ -1,0 +1,125 @@
+// Points for the 100-day plan (no imports, so node --test can run it).
+// Locked from LOCK_START for LOCK_DAYS days: scores are recalculated from this file, so an edit changes past days too.
+
+export const TRIAL_START = "2026-12-15";
+export const LOCK_START = "2026-12-22";
+export const LOCK_DAYS = 100;
+
+export const AREA_MAX = { Study: 45, Body: 30, Confidence: 25 };
+export type Area = keyof typeof AREA_MAX;
+
+// Fixed here rather than read from REVISION_COUNT, so the goal stays locked too
+export const REVISION_GOAL = 4;
+export const REVISION_GOAL_BONUS = 5;
+
+export interface ScoreAction {
+  id: string; // saved in the database, never rename
+  group: Area | "Minus";
+  name: string;
+  points: number; // per count
+  max: number; // highest count that scores; 1 = yes/no
+  auto?: boolean; // counted by the app, never typed in
+}
+
+export const ACTIONS: ScoreAction[] = [
+  { id: "revisions", group: "Study", name: "Revisions", points: 5, max: 9, auto: true },
+  { id: "topics", group: "Study", name: "New topics learned", points: 5, max: 9, auto: true },
+  { id: "leetcodeEasy", group: "Study", name: "LeetCode easy", points: 1, max: 45, auto: true },
+  { id: "leetcodeMedium", group: "Study", name: "LeetCode medium", points: 2.5, max: 18, auto: true },
+  { id: "leetcodeHard", group: "Study", name: "LeetCode hard", points: 7, max: 7, auto: true },
+  { id: "projectHours", group: "Study", name: "Project work (hours)", points: 5, max: 9 },
+  { id: "jobApplications", group: "Study", name: "Job applications", points: 1.5, max: 30 },
+
+  { id: "runKm", group: "Body", name: "Running (km)", points: 4, max: 5 },
+  { id: "workout", group: "Body", name: "Gym or home workout", points: 10, max: 1 },
+  { id: "sleep", group: "Body", name: "Slept 7+ hours last night", points: 5, max: 1 },
+
+  { id: "pages", group: "Confidence", name: "English or Hindi writing (pages)", points: 5, max: 2 },
+  { id: "newPerson", group: "Confidence", name: "Talked to a new person", points: 5, max: 1 },
+  { id: "publicSpeaking", group: "Confidence", name: "Spoke in public, class or a meeting", points: 10, max: 1 },
+  { id: "recording", group: "Confidence", name: "Recorded myself speaking for 5 min", points: 5, max: 1 },
+  { id: "fear", group: "Confidence", name: "Did one thing I was afraid of", points: 5, max: 1 },
+
+  { id: "behindTop", group: "Minus", name: "Behind the top LeetCode weekly average", points: -5, max: 1, auto: true },
+  { id: "scrolling", group: "Minus", name: "Instagram, reels or Shorts (30 min blocks)", points: -5, max: 20 },
+  { id: "morningPhone", group: "Minus", name: "Phone in the first 30 min after waking", points: -5, max: 1 },
+  { id: "noStudy", group: "Minus", name: "No study at all", points: -10, max: 1 },
+  { id: "outsideFood", group: "Minus", name: "Outside food", points: -5, max: 1 },
+  { id: "lateSleep", group: "Minus", name: "Slept after 1 AM last night", points: -5, max: 1 },
+  { id: "porn", group: "Minus", name: "Porn or masturbation", points: -5, max: 1 },
+  { id: "impulseSpending", group: "Minus", name: "Impulse spending", points: -5, max: 1 },
+  { id: "brokenPromise", group: "Minus", name: "Broke a promise or arrived late", points: -5, max: 1 },
+  { id: "avoided", group: "Minus", name: "Avoided something important", points: -5, max: 1 },
+];
+
+export const MANUAL_ACTIONS = ACTIONS.filter((a) => !a.auto);
+
+export type Counts = Record<string, number>; // action id -> count
+
+const pointsFor = (action: ScoreAction, counts: Counts) =>
+  Math.min(counts[action.id] ?? 0, action.max) * action.points;
+
+export function scoreDay(counts: Counts) {
+  const sum = (group: ScoreAction["group"]) =>
+    ACTIONS.filter((a) => a.group === group).reduce((total, a) => total + pointsFor(a, counts), 0);
+
+  const bonus = (counts.revisions ?? 0) >= REVISION_GOAL ? REVISION_GOAL_BONUS : 0;
+  const areas: Record<Area, number> = {
+    Study: Math.min(sum("Study") + bonus, AREA_MAX.Study),
+    Body: Math.min(sum("Body"), AREA_MAX.Body),
+    Confidence: Math.min(sum("Confidence"), AREA_MAX.Confidence),
+  };
+  const minus = sum("Minus");
+
+  return { areas, minus, score: Math.max(0, areas.Study + areas.Body + areas.Confidence + minus) };
+}
+
+// Days that can't be judged normally: your recent average counts instead of that day's points
+export const EXCUSES = {
+  none: "Normal day",
+  sick: "Ill or injured",
+  travel: "Travelling",
+  other: "Other valid reason",
+};
+export type Excuse = keyof typeof EXCUSES;
+
+export interface SavedDay {
+  date: string; // YYYY-MM-DD
+  excuse: Excuse;
+  counts: Counts;
+}
+
+export interface ScoredDay extends SavedDay {
+  score: number | null; // null = excused before there was any average to use
+}
+
+export function averageScore(days: { score: number | null }[]) {
+  const scores = days.flatMap((d) => (d.score === null ? [] : [d.score]));
+  return scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
+}
+
+// What an excused day scores: the average of the last 7 normal days before it
+export function standInScore(days: ScoredDay[], date: string) {
+  return averageScore(days.filter((d) => d.excuse === "none" && d.date < date).slice(-7));
+}
+
+// Expects days oldest first
+export function scoreDays(days: SavedDay[]) {
+  const scored: ScoredDay[] = [];
+  for (const day of days) {
+    const score = day.excuse === "none" ? scoreDay(day.counts).score : standInScore(scored, day.date);
+    scored.push({ ...day, score });
+  }
+  return scored;
+}
+
+// The minus action that took the most points, or null if there were none
+export function costliestMinus(days: SavedDay[]) {
+  const normal = days.filter((d) => d.excuse === "none");
+  return ACTIONS.filter((a) => a.group === "Minus")
+    .map((a) => ({ name: a.name, points: normal.reduce((total, d) => total + pointsFor(a, d.counts), 0) }))
+    .reduce<{ name: string; points: number } | null>(
+      (worst, a) => (a.points < (worst?.points ?? 0) ? a : worst),
+      null
+    );
+}

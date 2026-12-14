@@ -1,7 +1,7 @@
 // Run: node --test src/lib/weekly-rate.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeRates, dailySolved, daysToOvertake, shiftDateKey, snapshotDateKey, withLive } from "./weekly-rate.ts";
+import { computeRates, dailySolved, daysToOvertake, isBehindTop, shiftDateKey, snapshotDateKey, solvedOn, withLive } from "./weekly-rate.ts";
 
 const snap = (date: string, easy: number, medium: number, hard: number) => ({
   username: "a",
@@ -44,4 +44,22 @@ test("days to overtake the leader at current rates", () => {
   assert.equal(daysToOvertake(100, 1, 90, 3), 6); // needs 11 more, closes 2/day
   assert.equal(daysToOvertake(100, 2, 90, 2), null); // same pace never catches up
   assert.equal(daysToOvertake(100, 3, 90, 1), null);
+});
+
+test("solvedOn: difference from the latest earlier snapshot, even after a missed night", () => {
+  const mine = [snap("2026-12-15", 10, 5, 1), snap("2026-12-17", 12, 6, 2)];
+  assert.deepEqual(solvedOn(mine, "2026-12-17"), { easy: 2, medium: 1, hard: 1 });
+  assert.deepEqual(solvedOn(mine, "2026-12-16"), { easy: 0, medium: 0, hard: 0 });
+  assert.deepEqual(solvedOn(mine, "2026-12-15"), { easy: 0, medium: 0, hard: 0 });
+});
+
+test("isBehindTop: only the slower user is behind; ties and missing data are not", () => {
+  const rows = [
+    snap("2026-12-15", 10, 0, 0), snap("2026-12-17", 14, 0, 0),
+    { ...snap("2026-12-15", 50, 0, 0), username: "b" }, { ...snap("2026-12-17", 52, 0, 0), username: "b" },
+  ];
+  assert.equal(isBehindTop(rows, "a", "2026-12-17"), false);
+  assert.equal(isBehindTop(rows, "b", "2026-12-17"), true);
+  assert.equal(isBehindTop(rows, "b", "2026-12-15"), false);
+  assert.equal(isBehindTop(rows, "missing", "2026-12-17"), false);
 });

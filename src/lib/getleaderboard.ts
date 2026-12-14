@@ -65,3 +65,16 @@ export async function getRateLeaderboard(days: number) {
   ]);
   return computeRates(LEADERBOARD_USERS, withLive(snapshots, live, today));
 }
+
+// Every user's snapshots since `from`, plus today's live counts
+export async function getSnapshotsSince(from: string) {
+  const [snapshots, live] = await Promise.all([
+    LeetCodeSnapshot.find({ date: { $gte: from } }).lean<Snapshot[]>(),
+    // LeetCode being slow or down must not block the study tracker; today just counts nothing until it answers
+    Promise.race([
+      fetchLiveUsers(),
+      new Promise<LiveUser[]>((resolve) => setTimeout(resolve, 4000, [])),
+    ]).catch(() => []),
+  ]);
+  return withLive(snapshots, live, istDateKey());
+}

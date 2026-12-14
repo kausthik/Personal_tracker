@@ -64,6 +64,22 @@ export function computeRates(usernames: string[], snapshots: Snapshot[]) {
   });
 }
 
+// Problems one user solved on `date`: that day's snapshot minus the latest one before it
+export function solvedOn(mine: Snapshot[], date: string) {
+  const end = mine.find((s) => s.date === date);
+  const base = mine.filter((s) => s.date < date).sort((a, b) => b.date.localeCompare(a.date))[0];
+  const diff = (key: "easy" | "medium" | "hard") => (end && base ? Math.max(0, end[key] - base[key]) : 0);
+  return { easy: diff("easy"), medium: diff("medium"), hard: diff("hard") };
+}
+
+// Whether the user's 7-day rate on `date` was below the best one, as on the weekly board
+export function isBehindTop(snapshots: Snapshot[], username: string, date: string) {
+  const week = snapshots.filter((s) => s.date >= shiftDateKey(date, -7) && s.date <= date);
+  const rates = computeRates([...new Set(week.map((s) => s.username))], week);
+  const mine = rates.find((r) => r.username === username);
+  return mine !== undefined && rates.some((r) => r.total > mine.total);
+}
+
 // Days until a chaser passes the leader if both keep their current per-day rates; null = never at this pace
 export function daysToOvertake(leaderScore: number, leaderRate: number, score: number, rate: number) {
   const closing = rate - leaderRate;

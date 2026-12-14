@@ -9,6 +9,7 @@ export interface IUser {
   currentWeightKg?: number;
   targetWeightKg?: number;
   dailyCalorieTarget?: number;
+  leetcodeUsername?: string;
   passwordChangedAt?: Date;
   failedLogins?: number;
   lockUntil?: Date;
@@ -24,6 +25,7 @@ const UserSchema = new Schema<IUser>({
   currentWeightKg: { type: Number },
   targetWeightKg: { type: Number },
   dailyCalorieTarget: { type: Number, default: 2000 },
+  leetcodeUsername: { type: String }, // one of LEADERBOARD_USERS
   passwordChangedAt: { type: Date },
   failedLogins: { type: Number, default: 0 },
   lockUntil: { type: Date },
