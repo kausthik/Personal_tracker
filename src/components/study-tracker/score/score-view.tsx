@@ -53,7 +53,7 @@ const formatDay = (date: string) =>
 
 function planLabel(date: string) {
   if (date < TRIAL_START) return "Not started";
-  if (date < LOCK_START) return "Trial week";
+  if (date < LOCK_START) return "Trial";
   const day = (Date.parse(date) - Date.parse(LOCK_START)) / 86_400_000 + 1;
   return day <= LOCK_DAYS ? `Day ${day} of ${LOCK_DAYS}` : `${LOCK_DAYS} days complete`;
 }

@@ -43,7 +43,7 @@ export default function ScoreHistory({ days, today, selected }: ScoreHistoryProp
 
   return (
     <section className="space-y-5 rounded-2xl border border-border/70 bg-card p-5 shadow-xs sm:p-6">
-      <h2 className="text-base font-semibold">{locked ? `Your ${LOCK_DAYS} days` : "Trial week"}</h2>
+      <h2 className="text-base font-semibold">{locked ? `Your ${LOCK_DAYS} days` : "Trial"}</h2>
 
       <dl className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-xl border border-border/60 bg-muted/30 px-4 py-3">

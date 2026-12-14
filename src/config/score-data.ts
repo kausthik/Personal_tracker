@@ -1,8 +1,8 @@
 // Points for the 100-day plan (no imports, so node --test can run it).
 // Locked from LOCK_START for LOCK_DAYS days: scores are recalculated from this file, so an edit changes past days too.
 
-export const TRIAL_START = "2026-12-15";
-export const LOCK_START = "2026-12-22";
+export const TRIAL_START = "2026-12-14";
+export const LOCK_START = "2026-12-19";
 export const LOCK_DAYS = 100;
 
 export const AREA_MAX = { Study: 45, Body: 30, Confidence: 25 };
