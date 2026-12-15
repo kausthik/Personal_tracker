@@ -123,3 +123,30 @@ export function costliestMinus(days: SavedDay[]) {
       null
     );
 }
+
+// A habit turns red after this many days in a row without it, and shows a blue warning one day earlier
+export const MISS_LIMIT = 2;
+export const MISS_LIMITS: Counts = { publicSpeaking: 10 };
+
+// For each habit, how many days in a row it was skipped at the end of `days` (oldest first).
+// Excused days are passed over: they neither count as a miss nor break the run.
+export function missedDays(days: SavedDay[]) {
+  const missed: Counts = {};
+  for (const action of ACTIONS.filter((a) => a.group !== "Minus")) {
+    let count = 0;
+    for (let i = days.length - 1; i >= 0; i--) {
+      if (days[i].excuse !== "none") continue;
+      if ((days[i].counts[action.id] ?? 0) > 0) break;
+      count++;
+    }
+    missed[action.id] = count;
+  }
+  return missed;
+}
+
+// "red" once the limit is reached, "blue" the day before; nothing if the habit is done today
+export function missMark(id: string, missed: number, doneToday: boolean) {
+  const limit = MISS_LIMITS[id] ?? MISS_LIMIT;
+  if (doneToday) return null;
+  return missed >= limit ? "red" : missed === limit - 1 ? "blue" : null;
+}

@@ -21,7 +21,7 @@ export default async function ScorePage({
   const date = parsed.success && parsed.data >= TRIAL_START && parsed.data <= today ? parsed.data : today;
 
   await connectDB();
-  const { days, auto, standIn } = await scoreService.getScore(session.user.id, date);
+  const { days, auto, standIn, missed } = await scoreService.getScore(session.user.id, date);
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-background pb-16 text-foreground">
@@ -34,6 +34,7 @@ export default async function ScorePage({
           open={isOpen(date, today)}
           auto={auto}
           standIn={standIn}
+          missed={missed}
           saved={days.find((d) => d.date === date)}
         />
         <ScoreHistory days={days} today={today} selected={date} />

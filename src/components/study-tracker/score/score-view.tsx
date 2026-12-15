@@ -21,6 +21,7 @@ import {
   LOCK_DAYS,
   LOCK_START,
   MANUAL_ACTIONS,
+  missMark,
   REVISION_GOAL,
   REVISION_GOAL_BONUS,
   ScoreAction,
@@ -36,6 +37,7 @@ interface ScoreViewProps {
   open: boolean; // closed days are read-only
   auto: Counts;
   standIn: number | null; // the average that counts if this day is excused
+  missed: Counts; // days in a row each habit was skipped before `date`
   saved?: ScoredDay;
 }
 
@@ -64,6 +66,7 @@ export default function ScoreView({
   open,
   auto,
   standIn,
+  missed,
   saved,
 }: ScoreViewProps) {
   const [manual, setManual] = useState<Counts>(() =>
@@ -182,6 +185,8 @@ export default function ScoreView({
                     key={action.id}
                     action={action}
                     count={counts[action.id]}
+                    mark={missMark(action.id, missed[action.id] ?? 0, (counts[action.id] ?? 0) > 0)}
+                    missed={missed[action.id] ?? 0}
                     onChange={(count) => setManual((m) => ({ ...m, [action.id]: count }))}
                   />
                 ))}
@@ -227,10 +232,14 @@ export default function ScoreView({
 function ActionRow({
   action,
   count,
+  mark,
+  missed,
   onChange,
 }: {
   action: ScoreAction;
   count: number;
+  mark: "red" | "blue" | null;
+  missed: number;
   onChange: (count: number) => void;
 }) {
   const label = (
@@ -240,12 +249,18 @@ function ActionRow({
         {action.points > 0 ? `+${action.points}` : action.points}
         {action.max > 1 && " each"}
       </span>
+      {mark && (
+        <span className={`block text-xs font-medium ${mark === "red" ? "text-red-600 dark:text-red-400" : "text-blue-600 dark:text-blue-400"}`}>
+          Not done for {missed} day{missed === 1 ? "" : "s"}{mark === "blue" && " — do it today"}
+        </span>
+      )}
     </span>
   );
+  const markClass = mark === "red" ? " -mx-2 rounded-md bg-red-500/10 px-2" : mark === "blue" ? " -mx-2 rounded-md bg-blue-500/10 px-2" : "";
 
   if (action.auto) {
     return (
-      <li className="flex items-center gap-3 py-3 text-sm">
+      <li className={`flex items-center gap-3 py-3 text-sm${markClass}`}>
         {label}
         <span className="font-semibold tabular-nums">{action.max === 1 ? (count ? "Yes" : "No") : count}</span>
       </li>
@@ -254,7 +269,7 @@ function ActionRow({
 
   if (action.max === 1) {
     return (
-      <li>
+      <li className={markClass}>
         <label className="flex items-center gap-3 py-3 text-sm">
           {label}
           <Checkbox checked={count === 1} onCheckedChange={(v) => onChange(v === true ? 1 : 0)} />
@@ -264,7 +279,7 @@ function ActionRow({
   }
 
   return (
-    <li className="flex items-center gap-3 py-2 text-sm">
+    <li className={`flex items-center gap-3 py-2 text-sm${markClass}`}>
       {label}
       <span className="flex items-center gap-1">
         <Button

@@ -1,6 +1,6 @@
 import scoreRepository from "@/src/repositories/score.repository";
 
-import { Counts, Excuse, scoreDays, standInScore, TRIAL_START } from "@/src/config/score-data";
+import { Counts, Excuse, missedDays, SavedDay, scoreDays, standInScore, TRIAL_START } from "@/src/config/score-data";
 import { getSnapshotsSince } from "@/src/lib/getleaderboard";
 import { isBehindTop, istDateKey, shiftDateKey, solvedOn } from "@/src/lib/weekly-rate";
 import { SaveScoreInput } from "@/src/zod/score.schema";
@@ -45,7 +45,14 @@ class ScoreService {
       }))
     );
 
-    return { days, auto: autoCounts(date), standIn: standInScore(days, date) };
+    // Every day before `date`, saved or not, so a skipped day still counts as a miss
+    const savedByDate = new Map(days.map((d) => [d.date, d]));
+    const before: SavedDay[] = [];
+    for (let day = TRIAL_START; day < date; day = shiftDateKey(day, 1)) {
+      before.push(savedByDate.get(day) ?? { date: day, excuse: "none", counts: autoCounts(day) });
+    }
+
+    return { days, auto: autoCounts(date), standIn: standInScore(days, date), missed: missedDays(before) };
   }
 
   async saveDay(data: SaveScoreInput, userId: string) {

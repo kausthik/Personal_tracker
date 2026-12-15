@@ -1,7 +1,7 @@
 // Run: node --test src/config/score-data.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { averageScore, costliestMinus, scoreDay, scoreDays, type SavedDay } from "./score-data.ts";
+import { averageScore, costliestMinus, missedDays, missMark, scoreDay, scoreDays, type SavedDay } from "./score-data.ts";
 
 const perfect = {
   revisions: 4, topics: 2, projectHours: 2,
@@ -49,4 +49,26 @@ test("an excused day scores the average of the normal days before it", () => {
   assert.deepEqual(costliestMinus(days), { name: "Outside food", points: -5 });
   assert.equal(averageScore([]), null);
   assert.equal(costliestMinus([]), null);
+});
+
+test("skipped habits turn blue, then red; excused days are passed over", () => {
+  const day = (date: string, counts: Record<string, number>, excuse: SavedDay["excuse"] = "none"): SavedDay => ({ date, excuse, counts });
+  const missed = missedDays([
+    day("2026-12-14", { workout: 1, publicSpeaking: 1 }),
+    day("2026-12-15", { workout: 1 }),
+    day("2026-12-16", {}),
+    day("2026-12-17", {}, "sick"),
+    day("2026-12-18", {}),
+  ]);
+  assert.equal(missed.workout, 2);
+  assert.equal(missed.publicSpeaking, 3);
+  assert.equal(missed.revisions, 4);
+  assert.equal(missed.scrolling, undefined); // minus points are never marked
+
+  assert.equal(missMark("workout", 1, false), "blue");
+  assert.equal(missMark("workout", 2, false), "red");
+  assert.equal(missMark("workout", 2, true), null);
+  assert.equal(missMark("publicSpeaking", 8, false), null);
+  assert.equal(missMark("publicSpeaking", 9, false), "blue");
+  assert.equal(missMark("publicSpeaking", 10, false), "red");
 });
