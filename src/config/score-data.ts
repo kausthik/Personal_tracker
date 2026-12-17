@@ -31,7 +31,7 @@ export const ACTIONS: ScoreAction[] = [
 
   { id: "runKm", group: "Body", name: "Running (km)", points: 4, max: 5 },
   { id: "workout", group: "Body", name: "Gym or home workout", points: 10, max: 1 },
-  { id: "sleep", group: "Body", name: "Slept 7+ hours last night", points: 5, max: 1 },
+  { id: "sleep", group: "Body", name: "Slept 7 to 9 hours last night (not less, not more)", points: 5, max: 1 },
 
   { id: "pages", group: "Confidence", name: "English or Hindi writing (pages)", points: 5, max: 2 },
   { id: "newPerson", group: "Confidence", name: "Talked to a new person", points: 5, max: 1 },
