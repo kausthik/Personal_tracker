@@ -125,9 +125,12 @@ export default function ScoreView({
 
   const excused = excuse !== "none";
   const shownScore = excused ? standIn : score;
-  const badges = BADGE_PERIODS.map((period) => {
-    const average = averageScore([...recentScores.slice(-(period - 1)), shownScore].map((score) => ({ score })));
-    return { period, average, badge: average === null ? null : scoreBadge(average) };
+  const badges = [1, ...BADGE_PERIODS].map((period) => {
+    // slice(-0) would keep every day, so the single day takes none of the earlier ones
+    const before = period > 1 ? recentScores.slice(-(period - 1)) : [];
+    const average = averageScore([...before, shownScore].map((score) => ({ score })));
+    const label = period > 1 ? `Last ${period} days` : date === today ? "Today" : "This day";
+    return { period, label, average, badge: average === null ? null : scoreBadge(average) };
   });
 
   const status = date < TRIAL_START
@@ -179,14 +182,14 @@ export default function ScoreView({
               <span className="text-[11px] font-medium text-muted-foreground">{excused ? "your average" : "out of 100"}</span>
             </ProgressRing>
             <dl className="flex gap-4">
-              {badges.map(({ period, average, badge }) => (
+              {badges.map(({ period, label, average, badge }) => (
                 <div key={period} className="flex flex-col items-center gap-1">
-                  <dt className="text-[11px] text-muted-foreground">Last {period} days</dt>
+                  <dt className="text-[11px] text-muted-foreground">{label}</dt>
                   <dd className="flex flex-col items-center gap-1">
                     {badge ? (
                       <>
                         <Badge className={BADGE_COLORS[badge.level]}>{badge.name}</Badge>
-                        <span className="text-[11px] tabular-nums text-muted-foreground">average {average}</span>
+                        <span className="text-[11px] tabular-nums text-muted-foreground">{period > 1 ? `average ${average}` : `${average} points`}</span>
                       </>
                     ) : (
                       <span className="text-[11px] text-muted-foreground">No score yet</span>
