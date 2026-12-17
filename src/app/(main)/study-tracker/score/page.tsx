@@ -1,6 +1,6 @@
 import ScoreHistory from "@/src/components/study-tracker/score/score-history";
 import ScoreView from "@/src/components/study-tracker/score/score-view";
-import { TRIAL_START } from "@/src/config/score-data";
+import { BADGE_PERIODS, scoresBefore, TRIAL_START } from "@/src/config/score-data";
 import { auth } from "@/src/lib/auth";
 import { connectDB } from "@/src/lib/mongodb";
 import { istDateKey } from "@/src/lib/weekly-rate";
@@ -35,6 +35,7 @@ export default async function ScorePage({
           auto={auto}
           standIn={standIn}
           missed={missed}
+          recentScores={scoresBefore(days, date, Math.max(...BADGE_PERIODS) - 1)}
           saved={days.find((d) => d.date === date)}
         />
         <ScoreHistory days={days} today={today} selected={date} />

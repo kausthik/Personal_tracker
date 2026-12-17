@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { ArrowLeft, ChevronLeft, ChevronRight, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
@@ -25,7 +26,10 @@ import {
   REVISION_GOAL,
   REVISION_GOAL_BONUS,
   ScoreAction,
+  averageScore,
+  BADGE_PERIODS,
   ScoredDay,
+  scoreBadge,
   scoreDay,
   TRIAL_START,
 } from "@/src/config/score-data";
@@ -38,10 +42,25 @@ interface ScoreViewProps {
   auto: Counts;
   standIn: number | null; // the average that counts if this day is excused
   missed: Counts; // days in a row each habit was skipped before `date`
+  recentScores: (number | null)[]; // scores of the days before `date`, oldest first, for the badges
   saved?: ScoredDay;
 }
 
 const GROUPS = [...(Object.keys(AREA_MAX) as Area[]), "Minus"] as const;
+
+// One colour per badge level, from grey up to violet
+const BADGE_COLORS = [
+  "bg-zinc-500/15 text-zinc-700 dark:text-zinc-300",
+  "bg-red-500/15 text-red-700 dark:text-red-300",
+  "bg-orange-500/15 text-orange-700 dark:text-orange-300",
+  "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+  "bg-yellow-500/20 text-yellow-800 dark:text-yellow-300",
+  "bg-lime-500/20 text-lime-800 dark:text-lime-300",
+  "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+  "bg-teal-500/15 text-teal-700 dark:text-teal-300",
+  "bg-sky-500/15 text-sky-700 dark:text-sky-300",
+  "bg-violet-500/20 text-violet-700 dark:text-violet-300",
+];
 
 const dayHref = (date: string) => `${scoreRoute}?date=${date}`;
 
@@ -67,6 +86,7 @@ export default function ScoreView({
   auto,
   standIn,
   missed,
+  recentScores,
   saved,
 }: ScoreViewProps) {
   const [manual, setManual] = useState<Counts>(() =>
@@ -105,6 +125,10 @@ export default function ScoreView({
 
   const excused = excuse !== "none";
   const shownScore = excused ? standIn : score;
+  const badges = BADGE_PERIODS.map((period) => {
+    const average = averageScore([...recentScores.slice(-(period - 1)), shownScore].map((score) => ({ score })));
+    return { period, average, badge: average === null ? null : scoreBadge(average) };
+  });
 
   const status = date < TRIAL_START
     ? `The trial starts on ${formatDay(TRIAL_START)}.`
@@ -149,10 +173,29 @@ export default function ScoreView({
         </div>
 
         <div className="flex flex-col items-center gap-6 sm:flex-row">
-          <ProgressRing value={shownScore ?? 0} size={128} stroke={11}>
-            <span className="text-3xl font-bold tabular-nums">{shownScore ?? "–"}</span>
-            <span className="text-[11px] font-medium text-muted-foreground">{excused ? "your average" : "out of 100"}</span>
-          </ProgressRing>
+          <div className="flex flex-col items-center gap-2">
+            <ProgressRing value={shownScore ?? 0} size={128} stroke={11}>
+              <span className="text-3xl font-bold tabular-nums">{shownScore ?? "–"}</span>
+              <span className="text-[11px] font-medium text-muted-foreground">{excused ? "your average" : "out of 100"}</span>
+            </ProgressRing>
+            <dl className="flex gap-4">
+              {badges.map(({ period, average, badge }) => (
+                <div key={period} className="flex flex-col items-center gap-1">
+                  <dt className="text-[11px] text-muted-foreground">Last {period} days</dt>
+                  <dd className="flex flex-col items-center gap-1">
+                    {badge ? (
+                      <>
+                        <Badge className={BADGE_COLORS[badge.level]}>{badge.name}</Badge>
+                        <span className="text-[11px] tabular-nums text-muted-foreground">average {average}</span>
+                      </>
+                    ) : (
+                      <span className="text-[11px] text-muted-foreground">No score yet</span>
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
           <div className="w-full flex-1 space-y-3">
             {(Object.keys(AREA_MAX) as Area[]).map((area) => (
               <div key={area} className="space-y-1">

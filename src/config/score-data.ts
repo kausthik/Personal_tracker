@@ -150,3 +150,39 @@ export function missMark(id: string, missed: number, doneToday: boolean) {
   if (doneToday) return null;
   return missed >= limit ? "red" : missed === limit - 1 ? "blue" : null;
 }
+
+// One badge for every 10 points: 0–9 is the first, 90–100 the last
+export const SCORE_BADGES = [
+  "Worthless",
+  "Spineless",
+  "Mediocre",
+  "Replaceable",
+  "Unfinished",
+  "Awakened",
+  "Ruthless",
+  "Lethal",
+  "Sovereign",
+  "Inevitable",
+];
+
+export function scoreBadge(score: number) {
+  const level = Math.min(Math.floor(score / 10), SCORE_BADGES.length - 1);
+  const from = level * 10;
+  return { level, name: SCORE_BADGES[level], range: `${from}–${level === 9 ? 100 : from + 9}` };
+}
+
+// Periods a badge is averaged over, the selected day included
+export const BADGE_PERIODS = [10, 30];
+
+// Scores of the `count` days before `date` (not before the trial): a day never saved counts 0,
+// an excused day its stand-in, and one excused before any average existed is null (averageScore skips it)
+export function scoresBefore(days: ScoredDay[], date: string, count: number) {
+  const byDate = new Map(days.map((d) => [d.date, d.score]));
+  const scores: (number | null)[] = [];
+  for (let i = count; i >= 1; i--) {
+    const day = new Date(Date.parse(date) - i * 86_400_000).toISOString().slice(0, 10);
+    if (day < TRIAL_START) continue;
+    scores.push(byDate.get(day) ?? (byDate.has(day) ? null : 0));
+  }
+  return scores;
+}

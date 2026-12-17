@@ -1,7 +1,7 @@
 // Run: node --test src/config/score-data.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { averageScore, costliestMinus, missedDays, missMark, scoreDay, scoreDays, type SavedDay } from "./score-data.ts";
+import { averageScore, costliestMinus, missedDays, missMark, scoreBadge, scoresBefore, scoreDay, scoreDays, type SavedDay } from "./score-data.ts";
 
 const perfect = {
   revisions: 4, topics: 2, projectHours: 2,
@@ -71,4 +71,22 @@ test("skipped habits turn blue, then red; excused days are passed over", () => {
   assert.equal(missMark("publicSpeaking", 8, false), null);
   assert.equal(missMark("publicSpeaking", 9, false), "blue");
   assert.equal(missMark("publicSpeaking", 10, false), "red");
+});
+
+test("a badge for every 10 points, with 100 in the last one", () => {
+  assert.deepEqual(scoreBadge(0), { level: 0, name: "Worthless", range: "0–9" });
+  assert.equal(scoreBadge(9.5).level, 0);
+  assert.equal(scoreBadge(10).level, 1);
+  assert.deepEqual(scoreBadge(57), { level: 5, name: "Awakened", range: "50–59" });
+  assert.deepEqual(scoreBadge(100), { level: 9, name: "Inevitable", range: "90–100" });
+});
+
+test("badge averages use the days before, with unsaved days as 0", () => {
+  const scored = (date: string, score: number | null, excuse: SavedDay["excuse"] = "none") => ({ date, excuse, counts: {}, score });
+  // 15 Dec never saved, 16 Dec excused before any average
+  const days = [scored("2026-12-14", 40), scored("2026-12-16", null, "sick"), scored("2026-12-17", 60)];
+  assert.deepEqual(scoresBefore(days, "2026-12-18", 9), [40, 0, null, 60]);
+  assert.deepEqual(scoresBefore(days, "2026-12-14", 9), []); // nothing before the trial
+  assert.equal(scoresBefore([], "2027-01-30", 9).length, 9);
+  assert.equal(scoresBefore([], "2027-01-30", 29).length, 29);
 });
