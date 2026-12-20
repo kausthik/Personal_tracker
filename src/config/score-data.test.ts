@@ -90,3 +90,15 @@ test("badge averages use the days before, with unsaved days as 0", () => {
   assert.equal(scoresBefore([], "2027-01-30", 9).length, 9);
   assert.equal(scoresBefore([], "2027-01-30", 29).length, 29);
 });
+
+test("averages start fresh on the first of the 100 days", () => {
+  const trial: SavedDay = { date: "2026-12-18", excuse: "none", counts: { workout: 1 } };
+  const first: SavedDay = { date: "2026-12-19", excuse: "none", counts: { sleep: 1 } };
+  const sick = (date: string): SavedDay => ({ date, excuse: "sick", counts: {} });
+
+  assert.equal(scoreDays([trial, sick("2026-12-19")])[1].score, null);
+  const scored = scoreDays([trial, first, sick("2026-12-20")]);
+  assert.equal(scored[2].score, 5);
+  assert.deepEqual(scoresBefore(scored, "2026-12-19", 9), []);
+  assert.deepEqual(scoresBefore(scored, "2026-12-20", 9), [5]);
+});

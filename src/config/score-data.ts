@@ -98,9 +98,12 @@ export function averageScore(days: { score: number | null }[]) {
   return scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
 }
 
+// Averages never mix the trial with the 100 days
+const periodStart = (date: string) => (date >= LOCK_START ? LOCK_START : TRIAL_START);
+
 // What an excused day scores: the average of the last 7 normal days before it
 export function standInScore(days: ScoredDay[], date: string) {
-  return averageScore(days.filter((d) => d.excuse === "none" && d.date < date).slice(-7));
+  return averageScore(days.filter((d) => d.excuse === "none" && d.date >= periodStart(date) && d.date < date).slice(-7));
 }
 
 // Expects days oldest first
@@ -174,14 +177,14 @@ export function scoreBadge(score: number) {
 // Periods a badge is averaged over, the selected day included
 export const BADGE_PERIODS = [10, 30];
 
-// Scores of the `count` days before `date` (not before the trial): a day never saved counts 0,
+// Scores of the `count` days before `date`, within its own period: a day never saved counts 0,
 // an excused day its stand-in, and one excused before any average existed is null (averageScore skips it)
 export function scoresBefore(days: ScoredDay[], date: string, count: number) {
   const byDate = new Map(days.map((d) => [d.date, d.score]));
   const scores: (number | null)[] = [];
   for (let i = count; i >= 1; i--) {
     const day = new Date(Date.parse(date) - i * 86_400_000).toISOString().slice(0, 10);
-    if (day < TRIAL_START) continue;
+    if (day < periodStart(date)) continue;
     scores.push(byDate.get(day) ?? (byDate.has(day) ? null : 0));
   }
   return scores;
