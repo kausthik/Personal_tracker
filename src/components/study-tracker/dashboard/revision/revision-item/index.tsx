@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Link2, Flame } from "lucide-react";
 import CompleteRevisionDialog from "../../complete-revision-dialog";
+import EditSourceDialog from "../edit-source-dialog";
 import { toast } from "sonner";
 import { DAILY_REVISION_GOAL } from "@/src/lib/revision.utils";
 
@@ -14,7 +15,8 @@ interface RevisionItemProps {
   id: string;
   title: string;
   subject: string;
-  source: string;
+  studyId: string;
+  source?: string;
   sourceUrl?: string;
 }
 
@@ -24,6 +26,7 @@ export default function RevisionItem({
   id,
   title,
   subject,
+  studyId,
   source,
   sourceUrl,
 }: RevisionItemProps) {
@@ -76,28 +79,31 @@ export default function RevisionItem({
         </h4>
         <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
           <span className="truncate">{subject}</span>
-          {source && (
-            <>
-              <span className="text-muted-foreground/40">•</span>
-              <span className="flex min-w-0 items-center gap-1">
-                <Link2 className="size-3 shrink-0" />
-                {sourceUrl ? (
-                  <a
-                    href={sourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="truncate hover:text-foreground hover:underline"
-                  >
-                    {source}
-                  </a>
-                ) : (
-                  <span className="truncate">{source}</span>
-                )}
-              </span>
-            </>
-          )}
+          <span className="text-muted-foreground/40">•</span>
+          <span className="flex min-w-0 items-center gap-1">
+            <Link2 className="size-3 shrink-0" />
+            {sourceUrl ? (
+              <a
+                href={sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="truncate hover:text-foreground hover:underline"
+              >
+                {source || sourceUrl}
+              </a>
+            ) : (
+              <span className="truncate">{source || "Direct study"}</span>
+            )}
+          </span>
         </div>
       </div>
+
+      <EditSourceDialog
+        studyId={studyId}
+        title={title}
+        name={source}
+        url={sourceUrl}
+      />
 
       {isPriorityTarget && (
         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-orange-500/10 px-2 py-0.5 text-[11px] font-semibold text-orange-600 dark:text-orange-400">

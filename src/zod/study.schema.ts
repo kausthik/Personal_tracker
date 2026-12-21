@@ -37,3 +37,7 @@ export const createStudySchema = z.object({
 });
 
 export type CreateStudyInput = z.infer<typeof createStudySchema>;
+
+export const updateSourceSchema = sourceSchema.pick({ name: true, url: true });
+
+export type UpdateSourceInput = z.infer<typeof updateSourceSchema>;

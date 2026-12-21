@@ -1,5 +1,6 @@
 import studyRepository from "@/src/repositories/study.repository";
-import { CreateStudyInput } from "@/src/zod/study.schema";
+import { CreateStudyInput, UpdateSourceInput } from "@/src/zod/study.schema";
+import { SourceType } from "../types/study";
 import { getNextRevisionDate } from "../lib/revision.utils";
 import revisionService from "./revision.service";
 import { WantRevisionType } from "../types/revision";
@@ -55,6 +56,23 @@ class StudyService {
   async getStudyById(id: string, userId: string) {
     const study = await studyRepository.findById(id);
     return study?.userId === userId ? study : null;
+  }
+
+  // Edits the first source (the one shown on revisions); keeps its type, others untouched
+  async updateSource(id: string, userId: string, data: UpdateSourceInput) {
+    const study = await this.getStudyById(id, userId);
+    if (!study) {
+      throw new Error("Study not found.");
+    }
+
+    const [first, ...rest] = study.sources ?? [];
+    const source = {
+      type: first?.type ?? SourceType.WEBSITE,
+      name: data.name,
+      url: data.url || undefined,
+    };
+
+    await studyRepository.updateSources(id, [source, ...rest]);
   }
 
   async deleteStudy(id: string, userId: string) {

@@ -72,9 +72,8 @@ export default async function RevisionCard({
                 id={revision._id}
                 title={revision.studyId.title}
                 subject={revision.studyId.subject}
-                source={
-                  revision.studyId.sources?.[0]?.name ?? "Direct study"
-                }
+                studyId={revision.studyId._id}
+                source={revision.studyId.sources?.[0]?.name}
                 sourceUrl={revision.studyId.sources?.[0]?.url}
               />
             ))}

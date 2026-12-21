@@ -7,6 +7,8 @@ import studyService from "@/src/services/study.service";
 import {
   createStudySchema,
   CreateStudyInput,
+  updateSourceSchema,
+  UpdateSourceInput,
 } from "@/src/zod/study.schema";
 import { connectDB } from "../lib/mongodb";
 import { WantRevisionType } from "../types/revision";
@@ -61,6 +63,24 @@ export async function getStudyByIdAction(id: string) {
   }
 
   return await studyService.getStudyById(id, session.user.id);
+}
+
+export async function updateStudySourceAction(
+  id: string,
+  data: UpdateSourceInput
+) {
+  await connectDB();
+  const session = await auth();
+
+  if (!session?.user?.id) {
+    throw new Error("Unauthorized");
+  }
+
+  const validatedData = updateSourceSchema.parse(data);
+
+  await studyService.updateSource(id, session.user.id, validatedData);
+
+  revalidatePath("/study-tracker");
 }
 
 export async function deleteStudyAction(id: string) {

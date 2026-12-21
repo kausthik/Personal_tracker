@@ -1,4 +1,4 @@
-import { StudyRespositoryType, Subject } from "../types/study";
+import { Source, StudyRespositoryType, Subject } from "../types/study";
 import { Study } from "../models/study.model";
 import { Types } from "mongoose";
 
@@ -66,6 +66,11 @@ async findByNormalizedTitle(
     normalizedTitle,
   }).lean();
 }
+
+  // UPDATE
+  async updateSources(id: string, sources: Source[]) {
+    return await Study.updateOne({ _id: id }, { $set: { sources } });
+  }
 
   // DELETE
   async delete(id: string) {
