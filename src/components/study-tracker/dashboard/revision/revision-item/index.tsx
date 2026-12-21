@@ -15,6 +15,7 @@ interface RevisionItemProps {
   title: string;
   subject: string;
   source: string;
+  sourceUrl?: string;
 }
 
 export default function RevisionItem({
@@ -24,6 +25,7 @@ export default function RevisionItem({
   title,
   subject,
   source,
+  sourceUrl,
 }: RevisionItemProps) {
   const [checked, setChecked] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -79,7 +81,18 @@ export default function RevisionItem({
               <span className="text-muted-foreground/40">•</span>
               <span className="flex min-w-0 items-center gap-1">
                 <Link2 className="size-3 shrink-0" />
-                <span className="truncate">{source}</span>
+                {sourceUrl ? (
+                  <a
+                    href={sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="truncate hover:text-foreground hover:underline"
+                  >
+                    {source}
+                  </a>
+                ) : (
+                  <span className="truncate">{source}</span>
+                )}
               </span>
             </>
           )}

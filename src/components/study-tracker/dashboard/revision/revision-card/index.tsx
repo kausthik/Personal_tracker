@@ -75,6 +75,7 @@ export default async function RevisionCard({
                 source={
                   revision.studyId.sources?.[0]?.name ?? "Direct study"
                 }
+                sourceUrl={revision.studyId.sources?.[0]?.url}
               />
             ))}
           </div>
