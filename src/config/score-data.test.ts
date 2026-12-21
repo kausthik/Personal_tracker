@@ -1,10 +1,10 @@
 // Run: node --test src/config/score-data.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { averageScore, costliestMinus, missedDays, missMark, scoreBadge, scoresBefore, scoreDay, scoreDays, type SavedDay } from "./score-data.ts";
+import { ACTIONS, averageScore, costliestMinus, isLive, missedDays, missMark, scoreBadge, scoresBefore, scoreDay, scoreDays, type SavedDay } from "./score-data.ts";
 
 const perfect = {
-  revisions: 4, topics: 2, projectHours: 2,
+  revisions: 4, topics: 2, buildMarks: 10,
   runKm: 5, workout: 1, sleep: 1,
   pages: 2, newPerson: 1, recording: 1, fear: 1,
 };
@@ -64,6 +64,7 @@ test("skipped habits turn blue, then red; excused days are passed over", () => {
   assert.equal(missed.publicSpeaking, 3);
   assert.equal(missed.revisions, 4);
   assert.equal(missed.scrolling, undefined); // minus points are never marked
+  assert.equal(missed.projectHours, undefined); // retired actions are never marked
 
   assert.equal(missMark("workout", 1, false), "blue");
   assert.equal(missMark("workout", 2, false), "red");
@@ -101,4 +102,12 @@ test("averages start fresh on the first of the 100 days", () => {
   assert.equal(scored[2].score, 5);
   assert.deepEqual(scoresBefore(scored, "2026-12-19", 9), []);
   assert.deepEqual(scoresBefore(scored, "2026-12-20", 9), [5]);
+});
+
+test("build marks are capped at 20; project hours still score on the days they were allowed", () => {
+  assert.equal(scoreDay({ buildMarks: 35 }).score, 20);
+  assert.equal(scoreDay({ projectHours: 2 }).score, 10);
+  const hours = ACTIONS.find((a) => a.id === "projectHours")!;
+  assert.equal(isLive(hours, "2026-12-21"), true);
+  assert.equal(isLive(hours, "2026-12-22"), false);
 });

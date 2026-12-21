@@ -1,6 +1,6 @@
 import scoreRepository from "@/src/repositories/score.repository";
 
-import { Counts, Excuse, missedDays, SavedDay, scoreDays, standInScore, TRIAL_START } from "@/src/config/score-data";
+import { ACTIONS, Counts, Excuse, isLive, missedDays, SavedDay, scoreDays, standInScore, TRIAL_START } from "@/src/config/score-data";
 import { getSnapshotsSince } from "@/src/lib/getleaderboard";
 import { isBehindTop, istDateKey, shiftDateKey, solvedOn } from "@/src/lib/weekly-rate";
 import { SaveScoreInput } from "@/src/zod/score.schema";
@@ -15,10 +15,11 @@ export function isOpen(date: string, today = istDateKey()) {
 
 class ScoreService {
   async getScore(userId: string, date = istDateKey()) {
-    const [saved, revisions, topics, snapshots] = await Promise.all([
+    const [saved, revisions, topics, buildMarks, snapshots] = await Promise.all([
       scoreRepository.findDays(userId, TRIAL_START),
       scoreRepository.countRevisions(userId, TRIAL_START),
       scoreRepository.countTopics(userId, TRIAL_START),
+      scoreRepository.sumBuildMarks(userId, TRIAL_START),
       // A week before the start, so the first days have a weekly average too
       getSnapshotsSince(shiftDateKey(TRIAL_START, -7)),
     ]);
@@ -30,6 +31,7 @@ class ScoreService {
       return {
         revisions: revisions[day] ?? 0,
         topics: topics[day] ?? 0,
+        buildMarks: buildMarks[day] ?? 0,
         leetcodeEasy: solved.easy,
         leetcodeMedium: solved.medium,
         leetcodeHard: solved.hard,
@@ -57,6 +59,9 @@ class ScoreService {
 
   async saveDay(data: SaveScoreInput, userId: string) {
     if (!isOpen(data.date)) throw new Error("This day is closed.");
+    if (ACTIONS.some((a) => !isLive(a, data.date) && (data.counts[a.id] ?? 0) > 0)) {
+      throw new Error("Project hours are replaced by build & read steps.");
+    }
 
     return scoreRepository.upsert(userId, data);
   }

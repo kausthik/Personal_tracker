@@ -26,6 +26,7 @@ import {
   REVISION_GOAL,
   REVISION_GOAL_BONUS,
   ScoreAction,
+  isLive,
   averageScore,
   BADGE_PERIODS,
   ScoredDay,
@@ -226,7 +227,7 @@ export default function ScoreView({
             <div key={group}>
               <h3 className="mb-1 text-sm font-semibold">{group}</h3>
               <ul className="divide-y divide-border/60">
-                {ACTIONS.filter((a) => a.group === group).map((action) => (
+                {ACTIONS.filter((a) => a.group === group && isLive(a, date)).map((action) => (
                   <ActionRow
                     key={action.id}
                     action={action}
@@ -239,7 +240,7 @@ export default function ScoreView({
               </ul>
               {group === "Study" && (
                 <p className="mt-2 text-xs text-muted-foreground">
-                  Revisions, topics and LeetCode are counted for you. {REVISION_GOAL} revisions add a +{REVISION_GOAL_BONUS} bonus.
+                  Revisions, topics, LeetCode and build & read steps are counted for you. {REVISION_GOAL} revisions add a +{REVISION_GOAL_BONUS} bonus.
                 </p>
               )}
             </div>

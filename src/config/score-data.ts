@@ -19,6 +19,7 @@ export interface ScoreAction {
   points: number; // per count
   max: number; // highest count that scores; 1 = yes/no
   auto?: boolean; // counted by the app, never typed in
+  until?: string; // last day it can be entered; older days keep their points
 }
 
 export const ACTIONS: ScoreAction[] = [
@@ -27,7 +28,9 @@ export const ACTIONS: ScoreAction[] = [
   { id: "leetcodeEasy", group: "Study", name: "LeetCode easy", points: 1, max: 45, auto: true },
   { id: "leetcodeMedium", group: "Study", name: "LeetCode medium", points: 2.5, max: 18, auto: true },
   { id: "leetcodeHard", group: "Study", name: "LeetCode hard", points: 7, max: 7, auto: true },
-  { id: "projectHours", group: "Study", name: "Project work (hours)", points: 5, max: 9 },
+  { id: "buildMarks", group: "Study", name: "Build & read steps done (marks)", points: 1, max: 20, auto: true },
+  // Replaced by buildMarks
+  { id: "projectHours", group: "Study", name: "Project work (hours)", points: 5, max: 9, until: "2026-12-21" },
 
   { id: "runKm", group: "Body", name: "Running (km)", points: 4, max: 5 },
   { id: "workout", group: "Body", name: "Gym or home workout", points: 10, max: 1 },
@@ -53,6 +56,9 @@ export const ACTIONS: ScoreAction[] = [
 ];
 
 export const MANUAL_ACTIONS = ACTIONS.filter((a) => !a.auto);
+
+// Whether an action can still be entered on `date`
+export const isLive = (action: ScoreAction, date: string) => !action.until || date <= action.until;
 
 export type Counts = Record<string, number>; // action id -> count
 
@@ -135,7 +141,7 @@ export const MISS_LIMITS: Counts = { publicSpeaking: 10 };
 // Excused days are passed over: they neither count as a miss nor break the run.
 export function missedDays(days: SavedDay[]) {
   const missed: Counts = {};
-  for (const action of ACTIONS.filter((a) => a.group !== "Minus")) {
+  for (const action of ACTIONS.filter((a) => a.group !== "Minus" && !a.until)) {
     let count = 0;
     for (let i = days.length - 1; i >= 0; i--) {
       if (days[i].excuse !== "none") continue;
