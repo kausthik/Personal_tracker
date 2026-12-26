@@ -18,6 +18,7 @@ import { Field, FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { createBuildAction } from "@/src/actions/build.action";
 import { BUILD_TYPES } from "@/src/zod/build.schema";
 
@@ -29,10 +30,30 @@ export default function AddBuildDialog() {
   const [title, setTitle] = useState("");
   const [type, setType] = useState<(typeof BUILD_TYPES)[number]>("BUILD");
   const [steps, setSteps] = useState<Step[]>([emptyStep]);
+  const [bulk, setBulk] = useState("");
+  const [defaultMarks, setDefaultMarks] = useState("1");
+  const [pasting, setPasting] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const setStep = (i: number, patch: Partial<Step>) =>
     setSteps((all) => all.map((s, j) => (j === i ? { ...s, ...patch } : s)));
+
+  // One step per line: "Chapter 3 | 2" sets marks; a line without "|" takes the default marks
+  // The rows follow the pasted text live, so there is no separate button to forget
+  function fillSteps(text: string, fallback: string) {
+    setBulk(text);
+    setDefaultMarks(fallback);
+    const parsed = text
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .slice(0, 30) // server allows at most 30 steps
+      .map((line) => {
+        const [name, marks] = line.split("|").map((p) => p.trim());
+        return { title: name, marks: marks || fallback };
+      });
+    setSteps(parsed.length ? parsed : [emptyStep]);
+  }
 
   const total = steps.reduce((sum, s) => sum + (Number(s.marks) || 0), 0);
 
@@ -49,6 +70,8 @@ export default function AddBuildDialog() {
         toast.success(`Added "${title}"`);
         setTitle("");
         setSteps([emptyStep]);
+        setBulk("");
+        setPasting(false);
         setOpen(false);
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "Failed to add item");
@@ -65,7 +88,7 @@ export default function AddBuildDialog() {
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle>Add something to build or read</DialogTitle>
@@ -105,7 +128,7 @@ export default function AddBuildDialog() {
                 <Label>Steps and marks</Label>
                 <span className="text-xs tabular-nums text-muted-foreground">{total} marks in all</span>
               </div>
-              <div className="space-y-2">
+              <div className="max-h-72 space-y-2 overflow-y-auto p-0.5">
                 {steps.map((step, i) => (
                   <div key={i} className="flex gap-2">
                     <Input
@@ -141,15 +164,44 @@ export default function AddBuildDialog() {
                   </div>
                 ))}
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="w-fit"
-                onClick={() => setSteps((all) => [...all, emptyStep])}
-              >
-                + Add step
-              </Button>
+              <div className="flex gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => setSteps((all) => [...all, emptyStep])}>
+                  + Add step
+                </Button>
+                <Button
+                  type="button"
+                  variant={pasting ? "secondary" : "ghost"}
+                  size="sm"
+                  onClick={() => setPasting((p) => !p)}
+                  aria-expanded={pasting}
+                >
+                  Paste a list
+                </Button>
+              </div>
+              {pasting && (
+                <div className="space-y-2 rounded-lg border border-dashed p-3">
+                  <Textarea
+                    value={bulk}
+                    onChange={(e) => fillSteps(e.target.value, defaultMarks)}
+                    placeholder={"One step per line, marks after |\nChapter 1 | 2\nChapter 2"}
+                    aria-label="Paste steps, one per line"
+                    rows={5}
+                    className="max-h-48"
+                  />
+                  <div className="flex items-center gap-2">
+                    <Input
+                      type="number"
+                      min={1}
+                      max={20}
+                      value={defaultMarks}
+                      onChange={(e) => fillSteps(bulk, e.target.value)}
+                      aria-label="Default marks per pasted step"
+                      className="h-8 w-20"
+                    />
+                    <span className="text-xs text-muted-foreground">marks for lines without &quot;| marks&quot;</span>
+                  </div>
+                </div>
+              )}
               <p className="text-xs text-muted-foreground">1 to 20 marks a step. Marks can&apos;t change once ticked.</p>
             </Field>
           </FieldGroup>
