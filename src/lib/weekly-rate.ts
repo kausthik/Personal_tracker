@@ -15,10 +15,10 @@ export function istDateKey(now = new Date()) {
   return now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 }
 
-// IST calendar date of the run. Shifted back 1h because Vercel Hobby fires the 23:50 cron
-// anywhere in that hour, which can cross midnight into the next day.
+// IST date of the run, shifted back 4h: Hobby fires the 23:50 cron up to an hour late (past midnight),
+// and the margin covers a delay until 04:00
 export function snapshotDateKey(now = new Date()) {
-  return istDateKey(new Date(now.getTime() - 3_600_000));
+  return istDateKey(new Date(now.getTime() - 4 * 3_600_000));
 }
 
 // Live counts stand in for today's snapshot, so today's solves count before the nightly cron runs
@@ -70,6 +70,30 @@ export function solvedOn(mine: Snapshot[], date: string) {
   const base = mine.filter((s) => s.date < date).sort((a, b) => b.date.localeCompare(a.date))[0];
   const diff = (key: "easy" | "medium" | "hard") => (end && base ? Math.max(0, end[key] - base[key]) : 0);
   return { easy: diff("easy"), medium: diff("medium"), hard: diff("hard") };
+}
+
+export type Difficulty = "easy" | "medium" | "hard";
+export type AcceptedSubmission = { slug: string; difficulty: Difficulty; at: number }; // at = accepted time, ms
+
+// LeetCode sometimes raises its totals hours late, so a solve can show up in the next night's snapshot.
+// The rise in totals says how many new problems there are; the newest accepted submissions of that
+// difficulty say when. One accepted before the last snapshot was saved belongs to that snapshot's day,
+// the same cutoff an on-time solve gets. Returns how many to move to `prev`, per difficulty.
+// `since` = when the snapshot before `prev` was saved (0 if none): older submissions are already settled.
+// shortcut: a repeat solved after a late new one of the same difficulty takes its place, so that
+// solve stays on the later day; the count is still right.
+export function lateSolves(prev: Snapshot & { savedAt: number }, live: Omit<Snapshot, "date">, subs: AcceptedSubmission[], since: number) {
+  const moves: Difficulty[] = [];
+  for (const difficulty of ["easy", "medium", "hard"] as const) {
+    const added = Math.max(0, live[difficulty] - prev[difficulty]);
+    const seen = new Set<string>();
+    // subs come newest first; a problem accepted twice counts once
+    const newest = subs
+      .filter((s) => s.difficulty === difficulty && s.at > since && !seen.has(s.slug) && seen.add(s.slug))
+      .slice(0, added);
+    for (const s of newest) if (s.at <= prev.savedAt) moves.push(difficulty);
+  }
+  return moves;
 }
 
 // Whether the user's 7-day rate on `date` was below the best one, as on the weekly board

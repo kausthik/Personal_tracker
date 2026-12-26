@@ -1,7 +1,7 @@
 // Run: node --test src/lib/weekly-rate.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeRates, dailySolved, daysToOvertake, isBehindTop, shiftDateKey, snapshotDateKey, solvedOn, withLive } from "./weekly-rate.ts";
+import { computeRates, dailySolved, daysToOvertake, isBehindTop, lateSolves, shiftDateKey, snapshotDateKey, solvedOn, withLive } from "./weekly-rate.ts";
 
 const snap = (date: string, easy: number, medium: number, hard: number) => ({
   username: "a",
@@ -23,9 +23,11 @@ test("missing or single snapshot gives 0, drops never go negative", () => {
   assert.equal(drop.easy, 0);
 });
 
-test("date keys: late cron run counts as the previous IST day", () => {
-  assert.equal(snapshotDateKey(new Date("2026-10-17T18:20:00Z")), "2026-10-17"); // 23:50 IST
-  assert.equal(snapshotDateKey(new Date("2026-10-17T18:55:00Z")), "2026-10-17"); // 00:25 IST next day
+test("date keys: a cron run up to 04:00 IST counts as the previous day", () => {
+  assert.equal(snapshotDateKey(new Date("2026-10-17T18:20:00Z")), "2026-10-17"); // 23:50 IST, on time
+  assert.equal(snapshotDateKey(new Date("2026-10-17T19:19:00Z")), "2026-10-17"); // 00:49 IST, latest Hobby run
+  assert.equal(snapshotDateKey(new Date("2026-10-17T22:29:00Z")), "2026-10-17"); // 03:59 IST, end of the margin
+  assert.equal(snapshotDateKey(new Date("2026-10-17T22:31:00Z")), "2026-10-18"); // 04:01 IST is the next day
   assert.equal(shiftDateKey("2026-10-03", -7), "2026-09-26");
 });
 
@@ -62,4 +64,22 @@ test("isBehindTop: only the slower user is behind; ties and missing data are not
   assert.equal(isBehindTop(rows, "b", "2026-12-17"), true);
   assert.equal(isBehindTop(rows, "b", "2026-12-15"), false);
   assert.equal(isBehindTop(rows, "missing", "2026-12-17"), false);
+});
+
+test("late solves go to the snapshot saved after they were accepted; repeats never move", () => {
+  const at = (iso: string) => Date.parse(iso);
+  // 19 Dec snapshot saved 00:50 IST on the 20th; the one before it, 00:50 on the 19th
+  const prev = { ...snap("2026-12-19", 260, 506, 78), savedAt: at("2026-12-19T19:20:00Z") };
+  const since = at("2026-12-18T19:20:00Z");
+  const sub = (slug: string, difficulty: "easy" | "medium" | "hard", iso: string) => ({ slug, difficulty, at: at(iso) });
+  // easy at 17:45 on the 19th counted only on the 20th; the 20th's own medium stays there
+  const subs = [sub("m1", "medium", "2026-12-20T10:00:00Z"), sub("e1", "easy", "2026-12-19T12:15:00Z"), sub("old", "easy", "2026-12-10T10:00:00Z")];
+  assert.deepEqual(lateSolves(prev, snap("", 261, 507, 78), subs, since), ["easy"]);
+  // 00:30 IST on the 20th is before the 00:50 save, so it belongs to the 19th like an on-time solve
+  assert.deepEqual(lateSolves(prev, snap("", 260, 507, 78), [sub("m2", "medium", "2026-12-19T19:00:00Z")], since), ["medium"]);
+  // total did not rise (repeat): nothing moves
+  assert.deepEqual(lateSolves(prev, snap("", 260, 506, 78), [sub("r", "easy", "2026-12-19T12:00:00Z")], since), []);
+  // same problem accepted twice counts once; submissions before the earlier save are ignored
+  const twice = [sub("h", "hard", "2026-12-19T12:00:00Z"), sub("h", "hard", "2026-12-19T11:00:00Z"), sub("old", "hard", "2026-12-01T10:00:00Z")];
+  assert.deepEqual(lateSolves(prev, snap("", 260, 506, 80), twice, since), ["hard"]);
 });
