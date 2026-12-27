@@ -75,11 +75,11 @@ test("skipped habits turn blue, then red; excused days are passed over", () => {
 });
 
 test("a badge for every 10 points, with 100 in the last one", () => {
-  assert.deepEqual(scoreBadge(0), { level: 0, name: "Worthless", range: "0–9" });
+  assert.deepEqual(scoreBadge(0), { level: 0, name: "Worthless · निकम्मा", range: "0–9" });
   assert.equal(scoreBadge(9.5).level, 0);
   assert.equal(scoreBadge(10).level, 1);
-  assert.deepEqual(scoreBadge(57), { level: 5, name: "Awakened", range: "50–59" });
-  assert.deepEqual(scoreBadge(100), { level: 9, name: "Inevitable", range: "90–100" });
+  assert.deepEqual(scoreBadge(57), { level: 5, name: "Awakened · जागा हुआ", range: "50–59" });
+  assert.deepEqual(scoreBadge(100), { level: 9, name: "Inevitable · अटल", range: "90–100" });
 });
 
 test("badge averages use the days before, with unsaved days as 0", () => {
