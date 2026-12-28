@@ -162,16 +162,16 @@ export function missMark(id: string, missed: number, doneToday: boolean) {
 
 // One badge for every 10 points: 0–9 is the first, 90–100 the last
 export const SCORE_BADGES = [
-  "Worthless · निकम्मा",
-  "Spineless · डरपोक",
-  "Mediocre · मामूली",
-  "Replaceable · बदलने लायक",
-  "Unfinished · अधूरा",
-  "Awakened · जागा हुआ",
-  "Ruthless · बेरहम",
-  "Lethal · घातक",
-  "Sovereign · सम्राट",
-  "Inevitable · अटल",
+  "Outcast",
+  "Beggar",
+  "Servant",
+  "Labourer",
+  "Common Man",
+  "Middle Class",
+  "Elite",
+  "Rich",
+  "Royal",
+  "Emperor",
 ];
 
 export function scoreBadge(score: number) {
