@@ -228,6 +228,11 @@ export default function ScoreView({
           {GROUPS.map((group) => (
             <div key={group}>
               <h3 className="mb-1 text-sm font-semibold">{group}</h3>
+              {group === "Minus" && (
+                <p className="text-xs font-medium text-red-600 dark:text-red-400">
+                  Mark this strictly. Do not lie to yourself.
+                </p>
+              )}
               <ul className="divide-y divide-border/60">
                 {ACTIONS.filter((a) => a.group === group && isLive(a, date)).map((action) => (
                   <ActionRow
