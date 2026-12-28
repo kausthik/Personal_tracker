@@ -65,7 +65,7 @@ class RevisionRepository {
     status: "PENDING",
   })
     .populate("studyId")
-    .sort({ scheduledFor: 1 })
+    .sort({ scheduledFor: -1 })
     .limit(DAILY_REVISION_GOAL)
     .lean();
 
