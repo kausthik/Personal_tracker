@@ -1,7 +1,7 @@
 // Run: node --test src/config/score-data.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ACTIONS, averageScore, costliestMinus, isLive, missedDays, missMark, scoreBadge, scoresBefore, scoreDay, scoreDays, type SavedDay } from "./score-data.ts";
+import { ACTIONS, averageScore, costliestMinus, isLive, missedDays, missMark, scoreBadge, scoresBefore, scoreDay, scoreDays, TAGLINES, taglineFor, type SavedDay } from "./score-data.ts";
 
 const perfect = {
   revisions: 4, topics: 2, buildMarks: 10,
@@ -110,4 +110,10 @@ test("build marks are capped at 20; project hours still score on the days they w
   const hours = ACTIONS.find((a) => a.id === "projectHours")!;
   assert.equal(isLive(hours, "2026-12-21"), true);
   assert.equal(isLive(hours, "2026-12-22"), false);
+});
+
+test("taglines: one per day, cycling through every line", () => {
+  assert.equal(taglineFor("2026-12-28"), taglineFor("2026-12-28"));
+  const week = Array.from({ length: TAGLINES.length }, (_, i) => taglineFor(new Date(Date.UTC(2026, 11, 28 + i)).toISOString().slice(0, 10)));
+  assert.equal(new Set(week).size, TAGLINES.length);
 });

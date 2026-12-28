@@ -31,6 +31,7 @@ import {
   BADGE_PERIODS,
   ScoredDay,
   scoreBadge,
+  taglineFor,
   scoreDay,
   TRIAL_START,
 } from "@/src/config/score-data";
@@ -152,6 +153,7 @@ export default function ScoreView({
           Study tracker
         </Link>
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Daily score</h1>
+        <p className="text-sm font-medium text-muted-foreground">{taglineFor(date)}</p>
       </header>
 
       <section className="space-y-6 rounded-2xl border border-border/70 bg-card p-5 shadow-xs sm:p-6">

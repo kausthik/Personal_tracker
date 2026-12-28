@@ -174,6 +174,22 @@ export const SCORE_BADGES = [
   "Emperor",
 ];
 
+// One line a day, the same all day, cycling through the list
+export const TAGLINES = [
+  "तुझे अर्जुन भैया से आगे निकलना है।",
+  "तुझे अपनी फील्ड का मास्टर बनना है।",
+  "तेरी मम्मी ने तेरा इतना ख्याल रखा है, अब तुझे उनके लिए कुछ करना है।",
+  "तुझे अपने पापा को जॉब से निकालना है।",
+  "तू औसत बनने के लिए पैदा नहीं हुआ।",
+  "रील्स नहीं, रिज़ल्ट चाहिए।",
+  "आज की मेहनत, कल की पहचान है।",
+  "जो आज आराम करेगा, वो कल पछताएगा।",
+];
+
+export function taglineFor(date: string) {
+  return TAGLINES[Math.floor(Date.parse(date) / 86_400_000) % TAGLINES.length];
+}
+
 export function scoreBadge(score: number) {
   const level = Math.min(Math.floor(score / 10), SCORE_BADGES.length - 1);
   const from = level * 10;
