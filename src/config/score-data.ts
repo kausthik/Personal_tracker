@@ -42,6 +42,7 @@ export const ACTIONS: ScoreAction[] = [
   { id: "recording", group: "Confidence", name: "Recorded myself speaking for 5 min", points: 5, max: 1 },
   { id: "fear", group: "Confidence", name: "Did one thing I was afraid of", points: 5, max: 1 },
   { id: "jobApplications", group: "Confidence", name: "Job applications", points: 1.5, max: 4 },
+  { id: "resume", group: "Confidence", name: "Worked on my resume (even one line)", points: 5, max: 1 },
 
   { id: "behindTop", group: "Minus", name: "Behind the top LeetCode weekly average", points: -5, max: 1, auto: true },
   { id: "scrolling", group: "Minus", name: "Instagram, reels or Shorts (30 min blocks)", points: -5, max: 20 },
