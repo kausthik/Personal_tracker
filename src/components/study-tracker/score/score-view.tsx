@@ -28,6 +28,7 @@ import {
   ScoreAction,
   isLive,
   averageScore,
+  BADGE_MEANINGS,
   BADGE_PERIODS,
   ScoredDay,
   scoreBadge,
@@ -192,6 +193,7 @@ export default function ScoreView({
                     {badge ? (
                       <>
                         <Badge className={BADGE_COLORS[badge.level]}>{badge.name}</Badge>
+                        <span className="max-w-28 text-center text-[11px] leading-tight text-muted-foreground">{BADGE_MEANINGS[badge.level]}</span>
                         <span className="text-[11px] tabular-nums text-muted-foreground">{period > 1 ? `average ${average}` : `${average} points`}</span>
                       </>
                     ) : (

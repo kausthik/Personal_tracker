@@ -163,16 +163,16 @@ export function missMark(id: string, missed: number, doneToday: boolean) {
 
 // One badge for every 10 points: 0–9 is the first, 90–100 the last
 export const SCORE_BADGES = [
-  "Outcast",
-  "Beggar",
-  "Servant",
-  "Labourer",
-  "Common Man",
-  "Middle Class",
-  "Elite",
-  "Rich",
-  "Royal",
-  "Emperor",
+  "Fallen",
+  "Awakened",
+  "Recruit",
+  "Soldier",
+  "Fighter",
+  "Warrior",
+  "Slayer",
+  "Champion",
+  "Conqueror",
+  "Legend",
 ];
 
 // One line a day, the same all day, cycling through the list
@@ -189,6 +189,20 @@ export const TAGLINES = [
 export function taglineFor(date: string) {
   return TAGLINES[Math.floor(Date.parse(date) / 86_400_000) % TAGLINES.length];
 }
+
+// What each badge means, same order as SCORE_BADGES
+export const BADGE_MEANINGS = [
+  "Knocked down, not fighting today",
+  "Woke up, realised the fight",
+  "Joined the army, training starts",
+  "Shows up and follows the drill",
+  "Fights back hard",
+  "Fights with discipline every day",
+  "Kills tasks and goals",
+  "Wins again and again",
+  "Takes over every area of life",
+  "Remembered forever",
+];
 
 export function scoreBadge(score: number) {
   const level = Math.min(Math.floor(score / 10), SCORE_BADGES.length - 1);

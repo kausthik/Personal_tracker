@@ -1,7 +1,7 @@
 // Run: node --test src/config/score-data.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ACTIONS, averageScore, costliestMinus, isLive, missedDays, missMark, scoreBadge, scoresBefore, scoreDay, scoreDays, TAGLINES, taglineFor, type SavedDay } from "./score-data.ts";
+import { ACTIONS, averageScore, costliestMinus, isLive, missedDays, missMark, scoreBadge, scoresBefore, scoreDay, scoreDays, BADGE_MEANINGS, SCORE_BADGES, TAGLINES, taglineFor, type SavedDay } from "./score-data.ts";
 
 const perfect = {
   revisions: 4, topics: 2, buildMarks: 10,
@@ -75,11 +75,11 @@ test("skipped habits turn blue, then red; excused days are passed over", () => {
 });
 
 test("a badge for every 10 points, with 100 in the last one", () => {
-  assert.deepEqual(scoreBadge(0), { level: 0, name: "Outcast", range: "0–9" });
+  assert.deepEqual(scoreBadge(0), { level: 0, name: "Fallen", range: "0–9" });
   assert.equal(scoreBadge(9.5).level, 0);
   assert.equal(scoreBadge(10).level, 1);
-  assert.deepEqual(scoreBadge(57), { level: 5, name: "Middle Class", range: "50–59" });
-  assert.deepEqual(scoreBadge(100), { level: 9, name: "Emperor", range: "90–100" });
+  assert.deepEqual(scoreBadge(57), { level: 5, name: "Warrior", range: "50–59" });
+  assert.deepEqual(scoreBadge(100), { level: 9, name: "Legend", range: "90–100" });
 });
 
 test("badge averages use the days before, with unsaved days as 0", () => {
@@ -116,4 +116,8 @@ test("taglines: one per day, cycling through every line", () => {
   assert.equal(taglineFor("2026-12-28"), taglineFor("2026-12-28"));
   const week = Array.from({ length: TAGLINES.length }, (_, i) => taglineFor(new Date(Date.UTC(2026, 11, 28 + i)).toISOString().slice(0, 10)));
   assert.equal(new Set(week).size, TAGLINES.length);
+});
+
+test("every badge has a meaning", () => {
+  assert.equal(BADGE_MEANINGS.length, SCORE_BADGES.length);
 });
