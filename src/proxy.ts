@@ -15,6 +15,7 @@ export const config = {
     "/study-tracker/:path*",
     "/calorie-tracker/:path*",
     "/foody/:path*",
+    "/money-tracker/:path*",
     "/forget-password",
     "/profile",
   ],

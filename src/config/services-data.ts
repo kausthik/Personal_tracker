@@ -5,7 +5,7 @@ export type servicesType = {
   link: string;
   cta: string;
   features: string[];
-  accent: "amber" | "emerald" | "orange";
+  accent: "amber" | "emerald" | "orange" | "sky";
 };
 
 export const servicesData: servicesType[] = [
@@ -35,5 +35,14 @@ export const servicesData: servicesType[] = [
     cta: "Track meals",
     features: ["Meal logging", "Weight progress", "Personal targets"],
     accent: "emerald",
+  },
+  {
+    img_url: "/services/money-tracker.svg",
+    title: "Money tracker",
+    desc: "Know what you owe, what is coming to you, what you need to buy and where your money goes.",
+    link: "/money-tracker",
+    cta: "Track money",
+    features: ["Borrowed & money to receive", "Shopping list with costs", "Daily and monthly spending"],
+    accent: "sky",
   },
 ];

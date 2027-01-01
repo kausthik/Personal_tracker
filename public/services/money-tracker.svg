@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Wallet with rupee coins and a rising chart">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f766e"/>
+      <stop offset="1" stop-color="#0c4a6e"/>
+    </linearGradient>
+    <linearGradient id="wallet" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f59e0b"/>
+      <stop offset="1" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="coin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fde68a"/>
+      <stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <g fill="#ffffff" opacity="0.06">
+    <circle cx="120" cy="90" r="140"/>
+    <circle cx="720" cy="540" r="180"/>
+  </g>
+
+  <!-- rising chart -->
+  <g transform="translate(430 110)">
+    <rect width="300" height="200" rx="20" fill="#ffffff" opacity="0.12"/>
+    <g fill="#5eead4" opacity="0.55">
+      <rect x="34" y="120" width="34" height="56" rx="6"/>
+      <rect x="92" y="96" width="34" height="80" rx="6"/>
+      <rect x="150" y="70" width="34" height="106" rx="6"/>
+      <rect x="208" y="40" width="34" height="136" rx="6"/>
+    </g>
+    <polyline points="40,110 100,84 160,92 225,30" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <polygon points="225,30 200,30 228,8 240,40" fill="#ffffff"/>
+  </g>
+
+  <!-- wallet -->
+  <g transform="translate(90 230)">
+    <rect x="20" y="-40" width="260" height="90" rx="14" fill="#ffffff" opacity="0.9" transform="rotate(-8 150 0)"/>
+    <rect width="330" height="230" rx="30" fill="url(#wallet)"/>
+    <rect y="40" width="330" height="16" fill="#000000" opacity="0.12"/>
+    <rect x="220" y="85" width="130" height="80" rx="22" fill="#92400e"/>
+    <circle cx="258" cy="125" r="16" fill="#fde68a"/>
+  </g>
+
+  <!-- coin stack -->
+  <g transform="translate(520 330)">
+    <g fill="url(#coin)" stroke="#b45309" stroke-width="4">
+      <ellipse cx="90" cy="160" rx="90" ry="26"/>
+      <rect x="0" y="120" width="180" height="40" fill="url(#coin)" stroke="none"/>
+      <ellipse cx="90" cy="120" rx="90" ry="26"/>
+      <rect x="0" y="80" width="180" height="40" fill="url(#coin)" stroke="none"/>
+      <ellipse cx="90" cy="80" rx="90" ry="26"/>
+    </g>
+    <circle cx="90" cy="0" r="62" fill="url(#coin)" stroke="#b45309" stroke-width="6"/>
+    <text x="90" y="26" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="76" font-weight="700" fill="#92400e">₹</text>
+  </g>
+</svg>

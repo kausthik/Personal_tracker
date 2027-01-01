@@ -7,6 +7,7 @@ const accents = {
   amber: { bar: "bg-amber-400", check: "text-amber-500", hover: "group-hover:text-amber-600 dark:group-hover:text-amber-400" },
   emerald: { bar: "bg-emerald-500", check: "text-emerald-500", hover: "group-hover:text-emerald-600 dark:group-hover:text-emerald-400" },
   orange: { bar: "bg-orange-500", check: "text-orange-500", hover: "group-hover:text-orange-600 dark:group-hover:text-orange-400" },
+  sky: { bar: "bg-sky-500", check: "text-sky-500", hover: "group-hover:text-sky-600 dark:group-hover:text-sky-400" },
 };
 
 export default function ServiceCard({ data, priority }: { data: servicesType; priority?: boolean }) {
@@ -25,6 +26,7 @@ export default function ServiceCard({ data, priority }: { data: servicesType; pr
           alt=""
           fill
           priority={priority}
+          unoptimized={data.img_url.endsWith(".svg")} // the image optimizer refuses SVG
           sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 400px"
           className="object-cover transition-transform duration-500 group-hover:scale-105"
         />
