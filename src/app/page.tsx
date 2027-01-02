@@ -48,7 +48,7 @@ export default async function Home() {
 
           <p className="mx-auto mt-5 max-w-xl text-base text-pretty text-muted-foreground sm:text-lg">
             Spaced revision for what you learn, a LeetCode leaderboard for you and your friends, and a
-            calorie log, all in one place.
+            money tracker, all in one place.
           </p>
 
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">

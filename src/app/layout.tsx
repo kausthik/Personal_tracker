@@ -8,7 +8,7 @@ const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
 export const metadata: Metadata = {
   title: "Personal Tracker",
-  description: "Spaced-revision study tracker, LeetCode leaderboard and calorie log in one place.",
+  description: "Spaced-revision study tracker, LeetCode leaderboard and money tracker in one place.",
 };
 
 export default function RootLayout({

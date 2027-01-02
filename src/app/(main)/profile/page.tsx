@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, KeyRound, Pencil } from "lucide-react";
+import { ArrowLeft, KeyRound } from "lucide-react";
 
 import { auth } from "@/src/lib/auth";
 import { connectDB } from "@/src/lib/mongodb";
@@ -19,9 +19,6 @@ export default async function ProfilePage() {
     getDashboardStatsAction(),
   ]);
   if (!user) redirect("/login");
-
-  const show = (value: number | null | undefined, unit: string) =>
-    value ? `${value} ${unit}` : "—";
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-background pb-16 text-foreground">
@@ -65,22 +62,7 @@ export default async function ProfilePage() {
           <Stat label="Planner progress" value={`${stats.plannerProgress}%`} />
         </Section>
 
-        {/* Body goals */}
-        <Section title="Body goals">
-          <Stat label="Height" value={show(user.heightCm, "cm")} />
-          <Stat label="Current weight" value={show(user.currentWeightKg, "kg")} />
-          <Stat label="Target weight" value={show(user.targetWeightKg, "kg")} />
-          <Stat label="Daily calories" value={show(user.dailyCalorieTarget, "kcal")} />
-        </Section>
-
         <div className="flex flex-wrap gap-3">
-          <Link
-            href="/calorie-tracker/settings"
-            className="inline-flex h-9 items-center gap-2 rounded-md border border-border/80 px-4 text-sm font-medium transition-colors hover:bg-muted"
-          >
-            <Pencil className="size-4" />
-            Edit profile
-          </Link>
           <Link
             href="/forget-password"
             className="inline-flex h-9 items-center gap-2 rounded-md border border-border/80 px-4 text-sm font-medium transition-colors hover:bg-muted"

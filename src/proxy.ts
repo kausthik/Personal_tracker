@@ -13,8 +13,6 @@ export default auth((req) => {
 export const config = {
   matcher: [
     "/study-tracker/:path*",
-    "/calorie-tracker/:path*",
-    "/foody/:path*",
     "/money-tracker/:path*",
     "/forget-password",
     "/profile",

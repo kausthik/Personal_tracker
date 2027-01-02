@@ -28,15 +28,6 @@ export const servicesData: servicesType[] = [
     accent: "amber",
   },
   {
-    img_url: "/services/calorie-tracker.png",
-    title: "Calorie tracker",
-    desc: "Count calories, track your weight and stay on course for your fitness goals.",
-    link: "/calorie-tracker",
-    cta: "Track meals",
-    features: ["Meal logging", "Weight progress", "Personal targets"],
-    accent: "emerald",
-  },
-  {
     img_url: "/services/money-tracker.svg",
     title: "Money tracker",
     desc: "Know what you owe, what is coming to you, what you need to buy and where your money goes.",
