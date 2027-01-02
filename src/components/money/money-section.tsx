@@ -31,7 +31,7 @@ import { formatRupees, MoneyEntry, MoneyKind } from "@/src/lib/money";
 
 // tick = what ticking an entry means; spending has none because the money is already gone
 const SECTIONS: Record<
-  MoneyKind,
+  Exclude<MoneyKind, "PAID_OUT">,
   {
     title: string;
     description: string;
@@ -49,7 +49,8 @@ const SECTIONS: Record<
   },
   BORROWED: {
     title: "Money I borrowed",
-    description: "Tick it when you have paid it back.",
+    description:
+      "Tick it when you have paid it all back. Paid part of it? Change the amount to what's left and press Enter.",
     name: "From whom",
     tick: "paid back",
     empty: "You don't owe anyone.",
@@ -57,7 +58,7 @@ const SECTIONS: Record<
   EXPECTED: {
     title: "Money to receive",
     description:
-      "Money that should come to you but hasn't yet. Tick it when it arrives.",
+      "Money that should come to you but hasn't yet. Tick it when it arrives and choose the account: it's added to Income.",
     name: "From whom or what",
     tick: "received",
     empty: "Nothing pending.",
@@ -76,6 +77,13 @@ const SECTIONS: Record<
       "Log what you spend and the account it came from; that balance goes down. Shows this month.",
     name: "What you spent on",
     empty: "Nothing spent this month.",
+  },
+  INCOME: {
+    title: "Income",
+    description:
+      "Log money you earn and the account it went into; that balance goes up. Shows this month.",
+    name: "Source (salary, freelance…)",
+    empty: "No income this month.",
   },
 };
 
@@ -97,7 +105,7 @@ export default function MoneySection({
   summary,
   accounts = [],
 }: {
-  kind: MoneyKind;
+  kind: keyof typeof SECTIONS;
   entries: MoneyEntry[];
   summary: string;
   accounts?: Account[];
@@ -140,7 +148,8 @@ export default function MoneySection({
           kind,
           title,
           amount: Number(amount),
-          accountId: kind === "SPENT" ? accountId : undefined,
+          accountId:
+            kind === "SPENT" || kind === "INCOME" ? accountId : undefined,
         }),
       () => {
         setTitle("");
@@ -160,7 +169,7 @@ export default function MoneySection({
             checked={entry.done || paying === entry.id}
             disabled={isPending}
             onCheckedChange={(checked) =>
-              kind === "TO_BUY" && checked === true
+              (kind === "TO_BUY" || kind === "EXPECTED") && checked === true
                 ? setPaying(entry.id)
                 : run(() => setMoneyEntryDoneAction(entry.id, checked === true))
             }
@@ -180,12 +189,12 @@ export default function MoneySection({
             <p className="text-xs text-muted-foreground">
               {shortDay(entry.day)}
               {entry.accountId &&
-                ` · from ${accountName(entry.accountId) ?? "a deleted account"}`}
+                ` · ${kind === "INCOME" ? "into" : "from"} ${accountName(entry.accountId) ?? "a deleted account"}`}
               {entry.borrowId && " · on credit"}
             </p>
           )}
         </div>
-        {kind === "BALANCE" ? (
+        {kind === "BALANCE" || (kind === "BORROWED" && !entry.done) ? (
           // key: a new balance from the server (spending, buying) resets the box
           <BalanceInput
             key={entry.amount}
@@ -221,9 +230,15 @@ export default function MoneySection({
         <div
           className="mt-2 flex flex-wrap items-center gap-2 pl-7"
           role="group"
-          aria-label={`How you paid for ${entry.title}`}
+          aria-label={
+            kind === "EXPECTED"
+              ? `Where ${entry.title} came in`
+              : `How you paid for ${entry.title}`
+          }
         >
-          <span className="text-xs text-muted-foreground">Paid with</span>
+          <span className="text-xs text-muted-foreground">
+            {kind === "EXPECTED" ? "Came into" : "Paid with"}
+          </span>
           {accounts.map((account) => (
             <Button
               key={account.id}
@@ -240,18 +255,33 @@ export default function MoneySection({
               {account.title}
             </Button>
           ))}
+          {kind === "TO_BUY" && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={isPending}
+              onClick={() =>
+                run(
+                  () => setMoneyEntryDoneAction(entry.id, true, "BORROWED"),
+                  () => setPaying(null),
+                )
+              }
+            >
+              Borrowed / credit card
+            </Button>
+          )}
           <Button
             size="sm"
             variant="outline"
             disabled={isPending}
             onClick={() =>
               run(
-                () => setMoneyEntryDoneAction(entry.id, true, "BORROWED"),
+                () => setMoneyEntryDoneAction(entry.id, true, CASH),
                 () => setPaying(null),
               )
             }
           >
-            Borrowed / credit card
+            Cash / not tracked
           </Button>
           <Button
             size="sm"
@@ -282,15 +312,18 @@ export default function MoneySection({
 
       <CardContent className="space-y-3 px-3 pb-4 sm:px-4">
         <form onSubmit={add} className="flex flex-wrap gap-2 px-2">
-          {kind === "SPENT" && accounts.length > 0 && (
+          {(kind === "SPENT" || kind === "INCOME") && accounts.length > 0 && (
             <Select value={accountId ?? CASH} onValueChange={setPicked}>
-              <SelectTrigger className="h-9 w-full" aria-label="Paid from">
+              <SelectTrigger
+                className="h-9 w-full"
+                aria-label={kind === "INCOME" ? "Paid into" : "Paid from"}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {accounts.map((account) => (
                   <SelectItem key={account.id} value={account.id}>
-                    Paid from {account.title}
+                    {kind === "INCOME" ? "Into" : "Paid from"} {account.title}
                   </SelectItem>
                 ))}
                 <SelectItem value={CASH}>Cash or other (no account)</SelectItem>
@@ -380,7 +413,7 @@ function BalanceInput({
       onChange={(e) => setValue(e.target.value)}
       onBlur={save}
       onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-      aria-label={`Balance of ${entry.title} in rupees`}
+      aria-label={`Amount of ${entry.title} in rupees`}
       className="h-8 w-28 text-right font-semibold tabular-nums"
     />
   );

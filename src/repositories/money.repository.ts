@@ -11,6 +11,7 @@ type Row = {
   done: boolean;
   accountId?: Types.ObjectId;
   borrowId?: Types.ObjectId;
+  incomeId?: Types.ObjectId;
   createdAt: Date;
 };
 
@@ -36,10 +37,10 @@ class MoneyRepository {
     return MoneyEntry.updateOne({ ...mine(accountId, userId), kind: "BALANCE" }, { $inc: { amount } });
   }
 
-  setDone(id: string, userId: string, done: boolean, links: { accountId?: string; borrowId?: string } = {}) {
+  setDone(id: string, userId: string, done: boolean, links: { accountId?: string; borrowId?: string; incomeId?: string } = {}) {
     return MoneyEntry.updateOne(
       mine(id, userId),
-      done ? { $set: { done, ...links } } : { $set: { done }, $unset: { accountId: 1, borrowId: 1 } }
+      done ? { $set: { done, ...links } } : { $set: { done }, $unset: { accountId: 1, borrowId: 1, incomeId: 1 } }
     );
   }
 

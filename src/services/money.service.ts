@@ -17,12 +17,13 @@ class MoneyService {
     return entry;
   }
 
-  // Spending from an account takes it off that account's balance
+  // Spending and paid plan rows take money off their account; income adds to it
   async createEntry({ accountId, ...data }: CreateMoneyEntryInput, userId: string) {
-    const fromAccount = data.kind === "SPENT" ? accountId : undefined;
-    if (fromAccount) await this.addToBalance(fromAccount, userId, -data.amount);
+    const sign = data.kind === "SPENT" || data.kind === "PAID_OUT" ? -1 : data.kind === "INCOME" ? 1 : 0;
+    const account = sign ? accountId : undefined;
+    if (account) await this.addToBalance(account, userId, sign * data.amount);
 
-    return moneyRepository.create({ ...data, accountId: fromAccount, userId });
+    return moneyRepository.create({ ...data, accountId: account, userId });
   }
 
   async getEntries(userId: string): Promise<MoneyEntry[]> {
@@ -37,14 +38,18 @@ class MoneyService {
       day: istDateKey(e.createdAt),
       accountId: e.accountId?.toString(),
       borrowId: e.borrowId?.toString(),
+      incomeId: e.incomeId?.toString(),
     }));
   }
 
-  // A thing to buy needs paidFrom when ticked: an account pays it, or "BORROWED" adds it to money I borrowed.
+  // A thing to buy needs paidFrom when ticked: an account pays it, "BORROWED" adds it to money I borrowed,
+  // "CASH" changes no balance. Money to receive needs paidFrom too: it becomes income in that account.
   // Unticking undoes that.
   async setDone(id: string, done: boolean, userId: string, paidFrom?: string) {
     const entry = await this.get(id, userId);
     if (entry.done === done) return;
+
+    if (entry.kind === "EXPECTED") return this.setReceived(entry, done, userId, paidFrom);
 
     if (entry.kind !== "TO_BUY") {
       await moneyRepository.setDone(id, userId, done);
@@ -60,7 +65,9 @@ class MoneyService {
 
     if (!paidFrom) throw new Error("Choose how you paid.");
 
-    if (paidFrom === "BORROWED") {
+    if (paidFrom === "CASH") {
+      await moneyRepository.setDone(id, userId, true);
+    } else if (paidFrom === "BORROWED") {
       const borrowed = await moneyRepository.create({
         userId,
         kind: "BORROWED",
@@ -74,18 +81,50 @@ class MoneyService {
     }
   }
 
+  private async setReceived(
+    entry: { _id: { toString(): string }; title: string; amount: number; incomeId?: { toString(): string } },
+    done: boolean,
+    userId: string,
+    paidFrom?: string
+  ) {
+    const id = entry._id.toString();
+
+    if (!done) {
+      // The income entry may have been deleted by hand already
+      const incomeId = entry.incomeId?.toString();
+      if (incomeId && (await moneyRepository.findOne(incomeId, userId))) await this.deleteEntry(incomeId, userId);
+      await moneyRepository.setDone(id, userId, false);
+      return;
+    }
+
+    if (!paidFrom || paidFrom === "BORROWED") throw new Error("Choose where the money came in.");
+
+    const income = await this.createEntry(
+      {
+        kind: "INCOME",
+        title: `${entry.title} (received)`,
+        amount: entry.amount,
+        accountId: paidFrom === "CASH" ? undefined : paidFrom,
+      },
+      userId
+    );
+    await moneyRepository.setDone(id, userId, true, { incomeId: income._id.toString() });
+  }
+
   async setAmount(id: string, amount: number, userId: string) {
     const { matchedCount } = await moneyRepository.setAmount(id, userId, amount);
     if (!matchedCount) throw new Error("Entry not found.");
   }
 
-  // Deleting a spending entry puts the money back; a bought thing keeps its payment, since the purchase happened
+  // Deleting spending or a paid plan row puts the money back and deleting income takes it out; a bought thing keeps its payment,
+  // since the purchase happened
   async deleteEntry(id: string, userId: string) {
     const entry = await this.get(id, userId);
+    const sign = entry.kind === "SPENT" || entry.kind === "PAID_OUT" ? 1 : entry.kind === "INCOME" ? -1 : 0;
 
-    if (entry.kind === "SPENT" && entry.accountId) {
-      // The account may have been deleted since; the spending entry still goes
-      await moneyRepository.addToBalance(entry.accountId.toString(), userId, entry.amount);
+    if (sign && entry.accountId) {
+      // The account may have been deleted since; the entry still goes
+      await moneyRepository.addToBalance(entry.accountId.toString(), userId, sign * entry.amount);
     }
 
     await moneyRepository.delete(id, userId);

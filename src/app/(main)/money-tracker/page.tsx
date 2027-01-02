@@ -2,8 +2,9 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import MoneySection from "@/src/components/money/money-section";
 import MoneySummary from "@/src/components/money/money-summary";
+import IncomePlan from "@/src/components/money/income-plan";
 import { getMoneyEntriesAction } from "@/src/actions/money.action";
-import { formatRupees, MoneyKind, moneySummary, moneyTotals } from "@/src/lib/money";
+import { formatRupees, MoneyKind, moneySummary, moneyTotals, paidOutThisMonth } from "@/src/lib/money";
 import { istDateKey } from "@/src/lib/weekly-rate";
 
 export default async function MoneyTrackerPage() {
@@ -28,6 +29,16 @@ export default async function MoneyTrackerPage() {
       </header>
 
       <MoneySummary totals={totals} summary={moneySummary(totals, today)} />
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <IncomePlan totals={totals} paid={paidOutThisMonth(entries, today)} accounts={accounts} />
+        <MoneySection
+          kind="INCOME"
+          accounts={accounts}
+          entries={of("INCOME").filter((e) => e.day.slice(0, 7) === today.slice(0, 7))}
+          summary={`Month ${formatRupees(totals.incomeMonth)}`}
+        />
+      </div>
 
       <div className="grid gap-6 md:grid-cols-2">
         <div className="md:col-span-2">

@@ -11,6 +11,7 @@ const moneyEntrySchema = new Schema(
     done: { type: Boolean, default: false },
     accountId: { type: Schema.Types.ObjectId, ref: "MoneyEntry" },
     borrowId: { type: Schema.Types.ObjectId, ref: "MoneyEntry" },
+    incomeId: { type: Schema.Types.ObjectId, ref: "MoneyEntry" },
   },
   { timestamps: true }
 );

@@ -36,7 +36,7 @@ export async function getMoneyEntriesAction() {
   return moneyService.getEntries(await getUserId());
 }
 
-// paidFrom: for a thing to buy being ticked, an account id or "BORROWED"
+// paidFrom: for a thing to buy or money to receive being ticked: an account id, "BORROWED" or "CASH"
 export async function setMoneyEntryDoneAction(id: string, done: boolean, paidFrom?: string) {
   const userId = await getUserId();
 
