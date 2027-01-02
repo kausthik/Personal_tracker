@@ -4,11 +4,6 @@ export interface IUser {
   name: string;
   email: string;
   password: string;
-  heightCm?: number;
-  startingWeightKg?: number;
-  currentWeightKg?: number;
-  targetWeightKg?: number;
-  dailyCalorieTarget?: number;
   passwordChangedAt?: Date;
   failedLogins?: number;
   lockUntil?: Date;
@@ -19,11 +14,6 @@ const UserSchema = new Schema<IUser>({
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   password: { type: String, required: true },
-  heightCm: { type: Number },
-  startingWeightKg: { type: Number },
-  currentWeightKg: { type: Number },
-  targetWeightKg: { type: Number },
-  dailyCalorieTarget: { type: Number, default: 2000 },
   passwordChangedAt: { type: Date },
   failedLogins: { type: Number, default: 0 },
   lockUntil: { type: Date },

@@ -5,7 +5,7 @@ import User from "@/src/models/user";
 
 export async function POST(req: NextRequest) {
   try {
-    const { name, email, password, heightCm } = await req.json();
+    const { name, email, password } = await req.json();
 
     if (
       typeof name !== "string" || !name.trim() ||
@@ -41,7 +41,6 @@ export async function POST(req: NextRequest) {
       name: name.trim(),
       email: email.toLowerCase().trim(),
       password: hashedPassword,
-      heightCm: heightCm || undefined,
     });
 
     return NextResponse.json(
